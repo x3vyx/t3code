@@ -2,8 +2,8 @@ name: Fork nightly
 
 on:
   schedule:
-    # Once a day, 04:17 in Brazil. Upstream ships nightlies far more often.
-    - cron: "17 7 * * *"
+    # Upstream ships about four nightlies a day. A check that finds nothing new ends in seconds.
+    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       publish:
