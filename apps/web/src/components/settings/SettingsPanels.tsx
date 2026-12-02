@@ -47,6 +47,7 @@ import { AboutVersionTitle } from "./AboutVersionTitle";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import { CloseToTraySettingsRow } from "./CloseToTraySettingsRow";
 import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
+import { StartInTraySettingsRow } from "./StartInTraySettingsRow";
 import {
   canCheckForUpdate,
   getDesktopUpdateButtonTooltip,
@@ -653,6 +654,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.closeToTray !== DEFAULT_UNIFIED_SETTINGS.closeToTray
       ? ["Minimize to tray on close"]
       : []),
+    ...(settings.startInTray !== DEFAULT_UNIFIED_SETTINGS.startInTray
+      ? ["Start with Windows"]
+      : []),
     ...(isTextGenerationModelDirty ? [gt`Text generation model`] : []),
     ...(settings.threadTitleInstructions !== DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions
       ? [gt`Thread title instructions`]
@@ -772,6 +776,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       confirmThreadUnpin: DEFAULT_UNIFIED_SETTINGS.confirmThreadUnpin,
       confirmQuit: DEFAULT_UNIFIED_SETTINGS.confirmQuit,
       closeToTray: DEFAULT_UNIFIED_SETTINGS.closeToTray,
+      startInTray: DEFAULT_UNIFIED_SETTINGS.startInTray,
       textGenerationModelSelection: DEFAULT_UNIFIED_SETTINGS.textGenerationModelSelection,
       threadTitleInstructions: DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions,
       sidebarRowLayout: DEFAULT_UNIFIED_SETTINGS.sidebarRowLayout,
@@ -1155,6 +1160,7 @@ export function GeneralSettingsPanel() {
           />
         ) : null}
         <CloseToTraySettingsRow />
+        <StartInTraySettingsRow />
       </SettingsSection>
 
       <SettingsSection id="display" title={gt`Display`}>
