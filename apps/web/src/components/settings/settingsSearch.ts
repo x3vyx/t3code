@@ -982,6 +982,17 @@ export const SETTINGS_SEARCH_ITEMS = [
     windowsOnly: true,
   },
   {
+    id: "start-in-tray",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork-only copy stays out of the translation files
+    title: "Start with Windows",
+    to: "/settings/general",
+    searchTerms: [
+      "startup sign in login boot restart autostart launch hidden system tray background",
+    ],
+    desktopOnly: true,
+    windowsOnly: true,
+  },
+  {
     id: "text-generation-model",
     title: msg("Text generation model"),
     to: "/settings/threads",

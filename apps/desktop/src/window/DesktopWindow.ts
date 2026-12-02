@@ -49,6 +49,7 @@ import * as ElectronApp from "../electron/ElectronApp.ts";
 import { m } from "../i18n/messages.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import { isTrayActive, makeCloseToTrayHandler } from "./CloseToTray.ts";
+import { hiddenStart } from "./StartInTray.ts";
 import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
@@ -1094,6 +1095,8 @@ export const make = Effect.gen(function* () {
     pendingMainReveals.set(window, revealWhenReady);
     bindFirstRevealTrigger(revealSubscribers, () => {
       rendererReady = true;
+      // A sign-in launch stays in the tray; opening it from there runs the pending first reveal.
+      if (hiddenStart.take(isTrayActive())) return;
       void runPromise(revealWhenReady);
     });
 

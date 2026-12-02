@@ -10,6 +10,7 @@ import { makeComponentLogger } from "../app/DesktopObservability.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import { setTrayActive } from "./CloseToTray.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
+import { hiddenStart } from "./StartInTray.ts";
 
 const { logWarning: logTrayWarning } = makeComponentLogger("desktop-tray");
 
@@ -40,6 +41,7 @@ export const register = Effect.gen(function* () {
   }
 
   const openMainWindow = () => {
+    hiddenStart.cancel();
     void runPromise(
       desktopWindow.activate.pipe(
         Effect.catchCause((cause) => logTrayWarning("failed to open from tray", { cause })),
