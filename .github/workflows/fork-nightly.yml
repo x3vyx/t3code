@@ -1,9 +1,7 @@
 name: Fork nightly
 
+# Started by fork-nightly-poll.yml when upstream has a nightly this repo has not published.
 on:
-  schedule:
-    # Upstream ships about four nightlies a day. A check that finds nothing new ends in seconds.
-    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       publish:
@@ -36,10 +34,6 @@ jobs:
       run:
         shell: bash
     steps:
-      # GitHub turns schedules off after 60 quiet days, and this repo has no regular commits.
-      - name: Keep the schedule alive
-        run: gh workflow enable fork-nightly.yml -R "$GITHUB_REPOSITORY"
-
       - name: Find the newest upstream nightly
         id: nightly
         env:

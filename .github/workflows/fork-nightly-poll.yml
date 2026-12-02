@@ -1,0 +1,78 @@
+name: Fork nightly poll
+
+# GitHub runs this repo's schedules many hours late, so this workflow starts itself again after
+# every check. The schedule only restarts the chain if it ever breaks.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  UPSTREAM: pingdotgg/t3code
+  TRAY_BRANCH: feat/minimize-to-tray
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      chain: ${{ steps.chain.outputs.chain }}
+    steps:
+      # One chain is enough: a run that finds another one waiting for its timer stops here.
+      - name: Leave it to the chain that is already waiting
+        id: chain
+        run: |
+          waiting="$(gh run list -R "$GITHUB_REPOSITORY" --workflow fork-nightly-poll.yml --status waiting --json databaseId --jq 'length')"
+          if [ "$waiting" -gt 0 ]; then
+            echo "chain=false" >> "$GITHUB_OUTPUT"
+            echo "Another run is already waiting."
+          else
+            echo "chain=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # GitHub turns schedules off after 60 quiet days, and this repo has no regular commits.
+      - name: Keep the schedule alive
+        if: steps.chain.outputs.chain == 'true'
+        run: gh workflow enable fork-nightly-poll.yml -R "$GITHUB_REPOSITORY"
+
+      - name: Build a new upstream nightly
+        if: steps.chain.outputs.chain == 'true'
+        run: |
+          release="$(gh api "repos/$UPSTREAM/releases?per_page=30" --jq '[.[] | select(.prerelease and (.draft | not) and (.tag_name | test("-nightly\\.")))][0] | "\(.tag_name) \(.published_at)"')"
+          tag="${release%% *}"
+          published="${release##* }"
+          [ -n "$tag" ] || { echo "No upstream nightly found." >&2; exit 1; }
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "$tag is already published."
+            exit 0
+          fi
+          last="$(gh run list -R "$GITHUB_REPOSITORY" --workflow fork-nightly.yml --limit 1 --json status,conclusion,createdAt --jq '.[0] | "\(.status) \(.conclusion) \(.createdAt)"')"
+          read -r status conclusion started <<< "$last"
+          if [ "$status" != completed ]; then
+            echo "A build is already running."
+            exit 0
+          fi
+          # A failed build is not tried again until there is a newer nightly or the fork branch changes.
+          pushed="$(gh api "repos/$GITHUB_REPOSITORY/branches/$TRAY_BRANCH" --jq '.commit.commit.committer.date')"
+          if [ "$conclusion" = failure ] && [[ "$started" > "$published" ]] && [[ "$started" > "$pushed" ]]; then
+            echo "::warning::The build for $tag failed and nothing changed since. Fix the fork branch."
+            exit 0
+          fi
+          echo "Building $tag."
+          gh workflow run fork-nightly.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+
+  # The environment holds this job for 30 minutes without using a runner.
+  again:
+    needs: check
+    if: always() && needs.check.outputs.chain == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: poll-delay
+    steps:
+      - name: Start the next check
+        run: gh workflow run fork-nightly-poll.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

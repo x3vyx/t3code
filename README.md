@@ -4,7 +4,9 @@ Personal fork of [pingdotgg/t3code](https://github.com/pingdotgg/t3code). It add
 
 This branch only holds the automation. The code is on [`feat/minimize-to-tray`](https://github.com/x3vyx/t3code/tree/feat/minimize-to-tray), as a few commits on top of upstream `main`.
 
-Every half hour, `fork-nightly.yml` looks for a new upstream nightly. When there is one, it applies those commits, builds the Windows installer, runs the tray test against the packaged app, and publishes a prerelease. The installed app picks it up through its normal updater.
+Every half hour, `fork-nightly-poll.yml` looks for a new upstream nightly. GitHub runs this repo's schedules 8 to 13 hours late, so the poll does not rely on them: its last job waits 30 minutes in the `poll-delay` environment (a wait timer, which uses no runner) and then starts the workflow again. The schedule is only there to restart that chain if it breaks; a run that finds another one already waiting stops. A build that failed is not retried until upstream ships a newer nightly or `feat/minimize-to-tray` changes. To stop the chain, cancel the waiting run and disable the workflow.
+
+When there is a new nightly, the poll starts `fork-nightly.yml`, which applies those commits, builds the Windows installer, runs the tray test against the packaged app, and publishes a prerelease. The installed app picks it up through its normal updater.
 
 ## What the branch carries
 
