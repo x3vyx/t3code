@@ -133,7 +133,7 @@ jobs:
       - name: Run the tray unit tests
         if: steps.nightly.outputs.skip != 'true'
         working-directory: apps/desktop
-        run: vp test run src/window/CloseToTray.test.ts
+        run: vp test run src/window/CloseToTray.test.ts src/window/StartInTray.test.ts
 
       - name: Build resource monitor
         if: steps.nightly.outputs.skip != 'true'

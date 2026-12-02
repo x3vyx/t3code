@@ -165,6 +165,27 @@ async function main() {
       killTree(pid);
     }
   }
+
+  // D: a sign-in launch stays in the tray until the app is opened. Skipped when that commit was left out.
+  if (fs.existsSync(path.join(repo, "apps/desktop/src/window/StartInTray.ts"))) {
+    const app = await _electron.launch({ executablePath: exe, args: ["--start-in-tray"], env, timeout: 90_000 });
+    const pid = app.process().pid;
+    try {
+      const page = await mainPage(app);
+      await page.waitForLoadState("load", { timeout: 60_000 });
+      await delay(5000);
+      check("D1 a sign-in launch keeps the window hidden", (await mainInfo(app)).visible === false);
+      check("D2 renderer runs while hidden", (await page.evaluate(() => 1 + 1)) === 2);
+      const second = spawn(exe, [], { env, stdio: "ignore" });
+      await until(async () => (await mainInfo(app)).visible === true, 15_000, "window shown after hidden start");
+      check("D3 opening the app shows the window", true);
+      await new Promise((r) => (second.exitCode !== null ? r() : second.once("exit", r)));
+      await app.evaluate(({ app: a }) => void a.quit()).catch(() => {});
+      await until(async () => !isAlive(pid), 30_000, "exit after hidden start");
+    } finally {
+      killTree(pid);
+    }
+  }
 }
 
 main()
