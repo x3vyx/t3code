@@ -178,7 +178,7 @@ jobs:
       - name: Remove old releases
         if: steps.nightly.outputs.skip != 'true' && (github.event_name == 'schedule' || inputs.publish)
         run: |
-          gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[10:][].tagName' | while read -r old; do
+          gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[1:][].tagName' | while read -r old; do
             gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes
           done
 
