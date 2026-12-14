@@ -2867,6 +2867,9 @@ export default function ChatView(props: ChatViewProps) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    addAssetsSurfaceStable,
+    addCanvasSurfaceStable,
+    addGameServerSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     addSubagentsSurfaceStable,
@@ -2878,6 +2881,7 @@ export default function ChatView(props: ChatViewProps) {
     keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
+    openBrowserUrlStable,
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
@@ -3976,6 +3980,16 @@ export default function ChatView(props: ChatViewProps) {
         onAttachFile: canAttachPreviewFile ? onAttachPreviewFile : undefined,
         onPendingChange: handleFilePendingChangeStable,
       }}
+      studio={{
+        onOpenBrowserUrl: canOperatePreview && browserAvailable ? openBrowserUrlStable : undefined,
+        onInsertPromptText: (text) => {
+          const current = promptRef.current;
+          const next = current.trim().length > 0 ? `${current.trimEnd()}\n\n${text}` : text;
+          promptRef.current = next;
+          setComposerDraftPrompt(composerDraftTarget, next);
+          focusComposerStable();
+        },
+      }}
     />
   ) : null;
   const panelToggleControlProps = {
@@ -4813,6 +4827,9 @@ export default function ChatView(props: ChatViewProps) {
           onAddTerminal={addTerminalSurfaceStable}
           onAddDiff={addDiffSurfaceStable}
           onAddFiles={addFilesSurfaceStable}
+          onAddAssets={addAssetsSurfaceStable}
+          onAddCanvas={addCanvasSurfaceStable}
+          onAddGameServer={addGameServerSurfaceStable}
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
@@ -4822,6 +4839,7 @@ export default function ChatView(props: ChatViewProps) {
           terminalAvailable={activeProject !== null && canOperateTerminal}
           diffAvailable={diffAvailable}
           filesAvailable={activeProject !== null}
+          studioAvailable={activeProject !== null && Boolean(activeWorkspaceRoot)}
           pullRequestAvailable={pullRequestSurfaceAvailable}
           pullRequestsAvailable={linkedItemsSurfaceAvailable}
           deviceAvailable={activeThreadRef !== null}

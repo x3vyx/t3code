@@ -443,7 +443,12 @@ export function assetMediaActionsSource(input: {
           onOpenFile: () =>
             useRightPanelStore
               .getState()
-              .openFile({ environmentId, threadId: resource.threadId }, relativePath),
+              .openFile(
+                { environmentId, threadId: resource.threadId },
+                relativePath,
+                undefined,
+                "preview",
+              ),
         }
       : {}),
   };

@@ -725,7 +725,7 @@ function useChatMarkdownState(
           environmentId === null ? undefined : readPreparedConnection(environmentId)?.httpBaseUrl,
         createAssetUrl,
         onOpenFile: threadRef
-          ? (path) => useRightPanelStore.getState().openFile(threadRef, path)
+          ? (path) => useRightPanelStore.getState().openFile(threadRef, path, undefined, "preview")
           : undefined,
       });
     void resolvePreview().then(
@@ -1050,6 +1050,7 @@ function useChatMarkdownState(
             ? resolveWorkspaceFilePath(path, cwd)
             : path,
           fileLinkMeta.line,
+          "preview",
         );
     if (
       fileLinkMeta.workspaceLookupPath === null ||
@@ -1929,7 +1930,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
                   threadId: threadRef.threadId,
                   path: filePath,
                 },
-                onOpen: () => useRightPanelStore.getState().openFile(threadRef, filePath),
+                onOpen: () =>
+                  useRightPanelStore.getState().openFile(threadRef, filePath, undefined, "preview"),
                 workspaceMutationId,
               }
             : imageSource._tag === "Direct"

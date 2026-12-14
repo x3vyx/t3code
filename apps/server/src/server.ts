@@ -133,6 +133,9 @@ import * as DeviceService from "./device/DeviceService.ts";
 import * as DeviceHubProxy from "./device/DeviceHubProxy.ts";
 import * as PreviewManager from "./preview/Manager.ts";
 import * as PortScanner from "./preview/PortScanner.ts";
+import * as GameAssetsService from "./gameStudio/GameAssetsService.ts";
+import * as GameCanvasService from "./gameStudio/GameCanvasService.ts";
+import * as GameServerRuntimeService from "./gameStudio/GameServerRuntimeService.ts";
 import * as PreviewTunnel from "./preview/PreviewTunnel.ts";
 import * as ServerBrowser from "./preview/ServerBrowser.ts";
 import * as PreviewAgentActivity from "./preview/PreviewAgentActivity.ts";
@@ -928,6 +931,13 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
     ),
   ),
   Layer.provideMerge(layerWorkspace),
+  Layer.provideMerge(
+    Layer.mergeAll(
+      GameAssetsService.layer,
+      GameCanvasService.layer,
+      GameServerRuntimeService.layer,
+    ).pipe(Layer.provide(layerKnownWorkspaces)),
+  ),
   Layer.provideMerge(ProjectEnrichmentService.layer),
   Layer.provideMerge(Layer.mergeAll(NativeAppIconResolver.layer, layerProjectFaviconResolver)),
   Layer.provideMerge(layerRepositoryIdentityResolver),

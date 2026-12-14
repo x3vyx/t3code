@@ -258,8 +258,19 @@ const FONT_MIME_TYPE_BY_EXTENSION = new Map([
   [".woff2", "font/woff2"],
 ]);
 
+const MODEL_3D_MIME_TYPE_BY_EXTENSION = new Map([
+  [".glb", "model/gltf-binary"],
+  [".gltf", "model/gltf+json"],
+  [".obj", "text/plain"],
+  [".mtl", "text/plain"],
+]);
+
 export function isWorkspaceFontPreviewPath(path: string): boolean {
   return /\.(ttf|otf|woff2?)$/i.test(path);
+}
+
+function isWorkspaceModel3dPreviewPath(path: string): boolean {
+  return /\.(glb|gltf|obj|mtl)$/i.test(path);
 }
 
 export function hostPreviewMimeTypeFromExtension(extension: string): string | null {
@@ -269,6 +280,7 @@ export function hostPreviewMimeTypeFromExtension(extension: string): string | nu
     audioMimeTypeFromExtension(extension) ??
     BROWSER_MIME_TYPE_BY_EXTENSION.get(extension.toLowerCase()) ??
     FONT_MIME_TYPE_BY_EXTENSION.get(extension.toLowerCase()) ??
+    MODEL_3D_MIME_TYPE_BY_EXTENSION.get(extension.toLowerCase()) ??
     BINARY_MIME_TYPES.get(extension.toLowerCase()) ??
     (Object.hasOwn(OFFICE_MIME_TYPES, extension.toLowerCase().slice(1))
       ? OFFICE_MIME_TYPES[extension.toLowerCase().slice(1) as OfficePreviewKind]
@@ -296,6 +308,7 @@ export function isWorkspacePreviewEntryPath(path: string): boolean {
     isWorkspaceBrowserPreviewPath(path) ||
     isWorkspaceImagePreviewPath(path) ||
     isWorkspaceFontPreviewPath(path) ||
+    isWorkspaceModel3dPreviewPath(path) ||
     officePreviewKind({ name: path }) !== null ||
     binaryPreviewKind({ name: path }) !== null
   );

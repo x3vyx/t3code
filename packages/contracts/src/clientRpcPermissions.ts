@@ -1,8 +1,10 @@
 import * as Schema from "effect/Schema";
 import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./git.ts";
+import { GameStudioServerSaveConfigInput } from "./gameStudio.ts";
 import {
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
+  AuthFilesystemWriteScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthPreviewOperateScope,
@@ -29,6 +31,19 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.previewClose]: AuthPreviewOperateScope,
   // Stopping a server signals its processes, as closing a terminal does.
   [WS_METHODS.previewStopLocalServer]: AuthTerminalOperateScope,
+  [WS_METHODS.gameStudioAssetsSaveConfig]: AuthFilesystemWriteScope,
+  [WS_METHODS.gameStudioAssetsCropImage]: AuthFilesystemWriteScope,
+  [WS_METHODS.gameStudioAssetsSplitSpritesheet]: AuthFilesystemWriteScope,
+  [WS_METHODS.gameStudioAssetsWriteAsset]: AuthFilesystemWriteScope,
+  [WS_METHODS.gameStudioAssetsDeleteAsset]: AuthFilesystemWriteScope,
+  [WS_METHODS.gameStudioCanvasCreateBoard]: AuthFilesystemWriteScope,
+  [WS_METHODS.gameStudioCanvasDeleteBoard]: AuthFilesystemWriteScope,
+  [WS_METHODS.gameStudioCanvasApplyOps]: AuthFilesystemWriteScope,
+  // Launching or stopping a local game server executes workspace processes, as terminals do.
+  [WS_METHODS.gameStudioServerStart]: AuthTerminalOperateScope,
+  [WS_METHODS.gameStudioServerStop]: AuthTerminalOperateScope,
+  [WS_METHODS.gameStudioServerRestart]: AuthTerminalOperateScope,
+  [WS_METHODS.gameStudioServerSaveConfig]: AuthFilesystemWriteScope,
   [WS_METHODS.serverRunStorageCleanup]: AuthSettingsWriteScope,
   // Restarts the server, as an update does.
   [WS_METHODS.serverReclaimDatabaseSpace]: AuthEnvironmentMaintainScope,
@@ -121,6 +136,7 @@ export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;
 const decodePrepareThread = Schema.decodeUnknownSync(GitPreparePullRequestThreadInput);
 const decodeStackedAction = Schema.decodeUnknownSync(GitRunStackedActionInput);
 const decodeLinkPairing = Schema.decodeUnknownSync(PeerLinkLinkPairingInput);
+const decodeSaveGameServerConfig = Schema.decodeUnknownSync(GameStudioServerSaveConfigInput);
 
 export function clientRpcRequiredScopes(
   method: string,
@@ -150,6 +166,12 @@ export function clientRpcRequiredScopes(
   // Checking a secret source resolves a caller-named reference and applies it to providers.
   if (method === WS_METHODS.serverCheckSecretSource) {
     return [AuthSettingsWriteScope, AuthProvidersManageScope];
+  }
+  // Saving a custom game server command plants a shell command that Start executes.
+  if (method === WS_METHODS.gameStudioServerSaveConfig && input !== undefined) {
+    if (decodeSaveGameServerConfig(input).config.mode === "custom") {
+      return [AuthFilesystemWriteScope, AuthTerminalOperateScope];
+    }
   }
   return Object.hasOwn(CLIENT_GUARDED_RPC_SCOPES, method)
     ? [CLIENT_GUARDED_RPC_SCOPES[method as ClientGuardedRpcTag]]

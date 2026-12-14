@@ -2,6 +2,7 @@ import { useGT } from "gt-react";
 import type {
   EditorId,
   EnvironmentId,
+  GameAssetEntry,
   IssueTrackerKind,
   PreviewAnnotationPayload,
   ProjectId,
@@ -12,7 +13,7 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
@@ -50,6 +51,15 @@ const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
+const AssetsPanel = lazy(() =>
+  import("../studio/AssetsPanel").then((module) => ({ default: module.AssetsPanel })),
+);
+const CanvasPanel = lazy(() =>
+  import("../studio/CanvasPanel").then((module) => ({ default: module.CanvasPanel })),
+);
+const GameServerPanel = lazy(() =>
+  import("../studio/GameServerPanel").then((module) => ({ default: module.GameServerPanel })),
+);
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -77,6 +87,11 @@ interface RightPanelFileProps {
   readonly onPendingChange: (relativePath: string, pending: boolean) => void;
 }
 
+interface RightPanelStudioProps {
+  readonly onOpenBrowserUrl?: ((url: string) => void) | undefined;
+  readonly onInsertPromptText?: ((text: string) => void) | undefined;
+}
+
 export function RightPanelSurfaceContent(props: {
   readonly surface: RightPanelSurface | null;
   readonly activeSurfaceId: string | null;
@@ -101,6 +116,7 @@ export function RightPanelSurfaceContent(props: {
   readonly pullRequest: RightPanelPullRequestProps;
   readonly issuesSupported: boolean;
   readonly files: RightPanelFileProps;
+  readonly studio?: RightPanelStudioProps | undefined;
   readonly sideChatParentPanel: SideChatParentPanel;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onOpenInMainView?:
@@ -109,6 +125,7 @@ export function RightPanelSurfaceContent(props: {
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
+  const [pendingCanvasAsset, setPendingCanvasAsset] = useState<GameAssetEntry | null>(null);
   if (surface === null) return null;
   switch (surface.kind) {
     case "preview":
@@ -310,6 +327,68 @@ export function RightPanelSurfaceContent(props: {
           />
         </Suspense>
       );
+    case "assets": {
+      const workspaceRoot = props.files.workspaceRoot;
+      if (!workspaceRoot) return null;
+      return (
+        <Suspense fallback={null}>
+          <AssetsPanel
+            key={`${props.environmentId}:${workspaceRoot}:assets`}
+            environmentId={props.environmentId}
+            cwd={workspaceRoot}
+            onAddToCanvas={(asset) => {
+              setPendingCanvasAsset(asset);
+              useRightPanelStore.getState().open(threadRef, "canvas");
+            }}
+            onInsertPathInChat={
+              props.studio?.onInsertPromptText
+                ? (relativePath) => props.studio?.onInsertPromptText?.(`@${relativePath}`)
+                : undefined
+            }
+            onOpenFile={(relativePath) => props.files.onOpenFile(relativePath, "preview")}
+          />
+        </Suspense>
+      );
+    }
+    case "canvas": {
+      const workspaceRoot = props.files.workspaceRoot;
+      if (!workspaceRoot) return null;
+      return (
+        <Suspense fallback={null}>
+          <CanvasPanel
+            key={`${props.environmentId}:${workspaceRoot}:canvas`}
+            environmentId={props.environmentId}
+            cwd={workspaceRoot}
+            onOpenGamePreview={(url) => {
+              if (url && props.studio?.onOpenBrowserUrl) {
+                props.studio.onOpenBrowserUrl(url);
+                return;
+              }
+              useRightPanelStore.getState().open(threadRef, "game-server");
+            }}
+            onOpenAssetFile={(relativePath) => props.files.onOpenFile(relativePath, "preview")}
+            onSendSelectionToChat={props.studio?.onInsertPromptText}
+            pendingAssetDrop={pendingCanvasAsset}
+            onConsumePendingAssetDrop={() => setPendingCanvasAsset(null)}
+          />
+        </Suspense>
+      );
+    }
+    case "game-server": {
+      const workspaceRoot = props.files.workspaceRoot;
+      if (!workspaceRoot) return null;
+      return (
+        <Suspense fallback={null}>
+          <GameServerPanel
+            key={`${props.environmentId}:${workspaceRoot}:game-server`}
+            environmentId={props.environmentId}
+            cwd={workspaceRoot}
+            onOpenInBrowserTab={props.studio?.onOpenBrowserUrl}
+            onSendLogToChat={props.studio?.onInsertPromptText}
+          />
+        </Suspense>
+      );
+    }
     case "files":
     case "file": {
       const files = props.files;

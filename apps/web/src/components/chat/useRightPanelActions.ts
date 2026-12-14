@@ -142,11 +142,16 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     open(activeThreadRef, "diff");
   };
   const onToggleDiffStable = useStableCallback(onToggleDiff);
-  const createBrowserSurface = (profileId?: string, duplicateFrom?: PreviewSessionSnapshot) => {
+  const createBrowserSurface = (
+    profileId?: string,
+    duplicateFrom?: PreviewSessionSnapshot,
+    url?: string,
+  ) => {
     if (!activeThreadRef || !canOperatePreview) return;
     void addBrowserSurface({
       threadRef: activeThreadRef,
       openPreview,
+      ...(url === undefined ? {} : { url }),
       ...(profileId === undefined ? {} : { profileId }),
       ...(duplicateFrom === undefined ? {} : { duplicateFrom }),
     }).then((result) => {
@@ -181,11 +186,29 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     addDiffSurface();
   };
   const openChangesFromThreadPanelStable = useStableCallback(openChangesFromThreadPanel);
+  const openBrowserUrlStable = useStableCallback((url: string) => {
+    createBrowserSurface(undefined, undefined, url);
+  });
   const addFilesSurface = () => {
     if (!activeThreadRef || !activeProject) return;
     useRightPanelStore.getState().open(activeThreadRef, "files");
   };
   const addFilesSurfaceStable = useStableCallback(addFilesSurface);
+  const addAssetsSurface = () => {
+    if (!activeThreadRef || !activeProject) return;
+    useRightPanelStore.getState().open(activeThreadRef, "assets");
+  };
+  const addAssetsSurfaceStable = useStableCallback(addAssetsSurface);
+  const addCanvasSurface = () => {
+    if (!activeThreadRef || !activeProject) return;
+    useRightPanelStore.getState().open(activeThreadRef, "canvas");
+  };
+  const addCanvasSurfaceStable = useStableCallback(addCanvasSurface);
+  const addGameServerSurface = () => {
+    if (!activeThreadRef || !activeProject) return;
+    useRightPanelStore.getState().open(activeThreadRef, "game-server");
+  };
+  const addGameServerSurfaceStable = useStableCallback(addGameServerSurface);
   const addPullRequestsSurface = () => {
     if (!activeThreadRef || !pullRequestsSurfaceAvailable) return;
     useRightPanelStore.getState().open(activeThreadRef, "pull-requests");
@@ -385,6 +408,10 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    addAssetsSurfaceStable,
+    addCanvasSurfaceStable,
+    addGameServerSurfaceStable,
+    openBrowserUrlStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     addSubagentsSurfaceStable,

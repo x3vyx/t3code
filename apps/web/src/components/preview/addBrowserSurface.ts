@@ -12,6 +12,7 @@ import { openPreviewSession } from "./openPreviewSession";
 export async function addBrowserSurface<E>(input: {
   readonly threadRef: ScopedThreadRef;
   readonly openPreview: OpenPreviewMutation<E>;
+  readonly url?: string | undefined;
   readonly profileId?: string | undefined;
   readonly duplicateFrom?: PreviewSessionSnapshot;
 }): Promise<AtomCommandResult<void, E | BrowserSettingsReadError>> {
@@ -19,6 +20,7 @@ export async function addBrowserSurface<E>(input: {
   const result = await openPreviewSession({
     openPreview: input.openPreview,
     threadRef: input.threadRef,
+    ...(input.url === undefined ? {} : { url: input.url }),
     ...(input.profileId === undefined ? {} : { profileId: input.profileId }),
     ...(source === undefined
       ? {}

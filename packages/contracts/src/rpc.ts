@@ -149,6 +149,40 @@ import {
   AttachmentUploadSigningKeyError,
 } from "./assets.ts";
 import {
+  GameCanvasEvent,
+  GameServerInspection,
+  GameServerSnapshot,
+  GameStudioAssetCropInput,
+  GameStudioAssetCropResult,
+  GameStudioAssetDeleteInput,
+  GameStudioAssetDeleteResult,
+  GameStudioAssetsListInput,
+  GameStudioAssetsListResult,
+  GameStudioAssetsSaveConfigInput,
+  GameStudioAssetsSaveConfigResult,
+  GameStudioAssetSplitSpritesheetInput,
+  GameStudioAssetSplitSpritesheetResult,
+  GameStudioAssetWriteInput,
+  GameStudioAssetWriteResult,
+  GameStudioCanvasApplyOpsInput,
+  GameStudioCanvasApplyOpsResult,
+  GameStudioCanvasCreateBoardInput,
+  GameStudioCanvasDeleteBoardInput,
+  GameStudioCanvasDeleteBoardResult,
+  GameStudioCanvasListBoardsInput,
+  GameStudioCanvasListBoardsResult,
+  GameStudioCanvasReadBoardInput,
+  GameStudioCanvasReadBoardResult,
+  GameStudioCanvasSubscribeInput,
+  GameStudioError,
+  GameStudioServerInspectInput,
+  GameStudioServerSaveConfigInput,
+  GameStudioServerStartInput,
+  GameStudioServerStatusInput,
+  GameStudioServerStopInput,
+  GameStudioServerSubscribeInput,
+} from "./gameStudio.ts";
+import {
   PersistChatAttachmentsError,
   PersistChatAttachmentsInput,
   PersistChatAttachmentsResult,
@@ -623,6 +657,26 @@ export const WS_METHODS = {
   previewReportProfiles: "preview.reportProfiles",
   previewReportStatus: "preview.reportStatus",
   previewStopLocalServer: "preview.stopLocalServer",
+
+  gameStudioAssetsList: "gameStudio.assets.list",
+  gameStudioAssetsSaveConfig: "gameStudio.assets.saveConfig",
+  gameStudioAssetsCropImage: "gameStudio.assets.cropImage",
+  gameStudioAssetsSplitSpritesheet: "gameStudio.assets.splitSpritesheet",
+  gameStudioAssetsWriteAsset: "gameStudio.assets.writeAsset",
+  gameStudioAssetsDeleteAsset: "gameStudio.assets.deleteAsset",
+  gameStudioCanvasListBoards: "gameStudio.canvas.listBoards",
+  gameStudioCanvasReadBoard: "gameStudio.canvas.readBoard",
+  gameStudioCanvasCreateBoard: "gameStudio.canvas.createBoard",
+  gameStudioCanvasDeleteBoard: "gameStudio.canvas.deleteBoard",
+  gameStudioCanvasApplyOps: "gameStudio.canvas.applyOps",
+  gameStudioCanvasSubscribe: "gameStudio.canvas.subscribe",
+  gameStudioServerInspect: "gameStudio.server.inspect",
+  gameStudioServerStatus: "gameStudio.server.status",
+  gameStudioServerStart: "gameStudio.server.start",
+  gameStudioServerStop: "gameStudio.server.stop",
+  gameStudioServerRestart: "gameStudio.server.restart",
+  gameStudioServerSaveConfig: "gameStudio.server.saveConfig",
+  gameStudioServerSubscribe: "gameStudio.server.subscribe",
 
   deviceConfigure: "device.configure",
   deviceList: "device.list",
@@ -2740,6 +2794,125 @@ const WsSubscribeResourceTelemetryRpc = Rpc.make(WS_METHODS.subscribeResourceTel
   stream: true,
 });
 
+const WsGameStudioAssetsListRpc = Rpc.make(WS_METHODS.gameStudioAssetsList, {
+  payload: GameStudioAssetsListInput,
+  success: GameStudioAssetsListResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioAssetsSaveConfigRpc = Rpc.make(WS_METHODS.gameStudioAssetsSaveConfig, {
+  payload: GameStudioAssetsSaveConfigInput,
+  success: GameStudioAssetsSaveConfigResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioAssetsCropImageRpc = Rpc.make(WS_METHODS.gameStudioAssetsCropImage, {
+  payload: GameStudioAssetCropInput,
+  success: GameStudioAssetCropResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioAssetsSplitSpritesheetRpc = Rpc.make(
+  WS_METHODS.gameStudioAssetsSplitSpritesheet,
+  {
+    payload: GameStudioAssetSplitSpritesheetInput,
+    success: GameStudioAssetSplitSpritesheetResult,
+    error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+  },
+);
+
+const WsGameStudioAssetsWriteAssetRpc = Rpc.make(WS_METHODS.gameStudioAssetsWriteAsset, {
+  payload: GameStudioAssetWriteInput,
+  success: GameStudioAssetWriteResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioAssetsDeleteAssetRpc = Rpc.make(WS_METHODS.gameStudioAssetsDeleteAsset, {
+  payload: GameStudioAssetDeleteInput,
+  success: GameStudioAssetDeleteResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioCanvasListBoardsRpc = Rpc.make(WS_METHODS.gameStudioCanvasListBoards, {
+  payload: GameStudioCanvasListBoardsInput,
+  success: GameStudioCanvasListBoardsResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioCanvasReadBoardRpc = Rpc.make(WS_METHODS.gameStudioCanvasReadBoard, {
+  payload: GameStudioCanvasReadBoardInput,
+  success: GameStudioCanvasReadBoardResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioCanvasCreateBoardRpc = Rpc.make(WS_METHODS.gameStudioCanvasCreateBoard, {
+  payload: GameStudioCanvasCreateBoardInput,
+  success: GameStudioCanvasReadBoardResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioCanvasDeleteBoardRpc = Rpc.make(WS_METHODS.gameStudioCanvasDeleteBoard, {
+  payload: GameStudioCanvasDeleteBoardInput,
+  success: GameStudioCanvasDeleteBoardResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioCanvasApplyOpsRpc = Rpc.make(WS_METHODS.gameStudioCanvasApplyOps, {
+  payload: GameStudioCanvasApplyOpsInput,
+  success: GameStudioCanvasApplyOpsResult,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioCanvasSubscribeRpc = Rpc.make(WS_METHODS.gameStudioCanvasSubscribe, {
+  payload: GameStudioCanvasSubscribeInput,
+  success: GameCanvasEvent,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsGameStudioServerInspectRpc = Rpc.make(WS_METHODS.gameStudioServerInspect, {
+  payload: GameStudioServerInspectInput,
+  success: GameServerInspection,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioServerStatusRpc = Rpc.make(WS_METHODS.gameStudioServerStatus, {
+  payload: GameStudioServerStatusInput,
+  success: GameServerSnapshot,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioServerStartRpc = Rpc.make(WS_METHODS.gameStudioServerStart, {
+  payload: GameStudioServerStartInput,
+  success: GameServerSnapshot,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioServerStopRpc = Rpc.make(WS_METHODS.gameStudioServerStop, {
+  payload: GameStudioServerStopInput,
+  success: GameServerSnapshot,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioServerRestartRpc = Rpc.make(WS_METHODS.gameStudioServerRestart, {
+  payload: GameStudioServerStartInput,
+  success: GameServerSnapshot,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioServerSaveConfigRpc = Rpc.make(WS_METHODS.gameStudioServerSaveConfig, {
+  payload: GameStudioServerSaveConfigInput,
+  success: GameServerInspection,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+});
+
+const WsGameStudioServerSubscribeRpc = Rpc.make(WS_METHODS.gameStudioServerSubscribe, {
+  payload: GameStudioServerSubscribeInput,
+  success: GameServerSnapshot,
+  error: Schema.Union([GameStudioError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
 export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthorization>()(
   "t3/contracts/RpcScopeAuthorization",
   { error: EnvironmentAuthorizationError },
@@ -2987,6 +3160,25 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeHtmlPreviewThemeRpc,
   WsPreviewStopLocalServerRpc,
   WsSubscribeDiscoveredLocalServersRpc,
+  WsGameStudioAssetsListRpc,
+  WsGameStudioAssetsSaveConfigRpc,
+  WsGameStudioAssetsCropImageRpc,
+  WsGameStudioAssetsSplitSpritesheetRpc,
+  WsGameStudioAssetsWriteAssetRpc,
+  WsGameStudioAssetsDeleteAssetRpc,
+  WsGameStudioCanvasListBoardsRpc,
+  WsGameStudioCanvasReadBoardRpc,
+  WsGameStudioCanvasCreateBoardRpc,
+  WsGameStudioCanvasDeleteBoardRpc,
+  WsGameStudioCanvasApplyOpsRpc,
+  WsGameStudioCanvasSubscribeRpc,
+  WsGameStudioServerInspectRpc,
+  WsGameStudioServerStatusRpc,
+  WsGameStudioServerStartRpc,
+  WsGameStudioServerStopRpc,
+  WsGameStudioServerRestartRpc,
+  WsGameStudioServerSaveConfigRpc,
+  WsGameStudioServerSubscribeRpc,
   WsDeviceConfigureRpc,
   WsDeviceListRpc,
   WsDeviceTestHostRpc,

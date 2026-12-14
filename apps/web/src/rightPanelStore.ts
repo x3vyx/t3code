@@ -23,6 +23,9 @@ const RIGHT_PANEL_KINDS = [
   "diff",
   "files",
   "file",
+  "assets",
+  "canvas",
+  "game-server",
   "preview",
   "device",
   "terminal",
@@ -60,6 +63,9 @@ export type RightPanelSurface =
       splitDirection?: "horizontal" | "vertical";
     }
   | { id: "diff"; kind: "diff" }
+  | { id: "assets"; kind: "assets" }
+  | { id: "canvas"; kind: "canvas" }
+  | { id: "game-server"; kind: "game-server" }
   | {
       id: "files";
       kind: "files";
@@ -355,6 +361,12 @@ const singletonSurface = (
       return { id: "diff", kind };
     case "files":
       return { id: "files", kind };
+    case "assets":
+      return { id: "assets", kind };
+    case "canvas":
+      return { id: "canvas", kind };
+    case "game-server":
+      return { id: "game-server", kind };
     case "pull-requests":
       return { id: "pull-requests", kind };
     case "subagents":

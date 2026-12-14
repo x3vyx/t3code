@@ -1,0 +1,206 @@
+import {
+  type GameCanvasOp,
+  type GameStudioError,
+  OrchestratorMcpFailure,
+} from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+
+import * as GameAssetsService from "../../../gameStudio/GameAssetsService.ts";
+import * as GameCanvasService from "../../../gameStudio/GameCanvasService.ts";
+import * as GameServerRuntimeService from "../../../gameStudio/GameServerRuntimeService.ts";
+import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as ProjectService from "../../../project/ProjectService.ts";
+import * as McpInvocationContext from "../../McpInvocationContext.ts";
+import * as McpToolAccess from "../../McpToolAccess.ts";
+import { unavailable } from "../../threadAccess.ts";
+import { GameStudioToolkit } from "./tools.ts";
+
+const mapStudioError = (error: GameStudioError) =>
+  new OrchestratorMcpFailure({
+    code:
+      error.code === "outside_workspace"
+        ? "capability_denied"
+        : error.code === "runtime_error"
+          ? "orchestration_error"
+          : "invalid_request",
+    message: error.message,
+  });
+
+const resolveWorkspaceCwd = Effect.fn("GameStudioMcp.resolveWorkspaceCwd")(function* (
+  explicitCwd: string | undefined,
+) {
+  if (explicitCwd !== undefined) return explicitCwd;
+  const scope = yield* McpInvocationContext.McpInvocationContext;
+  if (scope.thread === undefined) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "Pass `cwd` when calling Game Studio tools outside a thread.",
+    });
+  }
+  const threads = yield* ThreadManagementService.ThreadManagementService;
+  const shell = yield* threads
+    .getThreadShell(scope.thread.threadId)
+    .pipe(Effect.mapError(unavailable));
+  if (shell === null) {
+    return yield* new OrchestratorMcpFailure({
+      code: "thread_not_found",
+      message: "The calling thread was not found.",
+    });
+  }
+  if (shell.worktreePath) return shell.worktreePath;
+  const projects = yield* ProjectService.ProjectService;
+  const project = yield* projects.getById(shell.projectId).pipe(Effect.mapError(unavailable));
+  if (Option.isNone(project)) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "The calling thread's project was not found.",
+    });
+  }
+  return project.value.workspaceRoot;
+});
+
+function stampAgentAuthor(ops: ReadonlyArray<GameCanvasOp>): ReadonlyArray<GameCanvasOp> {
+  return ops.map((op) =>
+    op.op === "add-node" && op.node.createdBy === undefined
+      ? { ...op, node: { ...op.node, createdBy: "agent" as const } }
+      : op,
+  );
+}
+
+const handlers = {
+  studio_canvas_list: McpToolAccess.reads((input) =>
+    Effect.gen(function* () {
+      const cwd = yield* resolveWorkspaceCwd(input.cwd);
+      const canvas = yield* GameCanvasService.GameCanvasService;
+      return yield* canvas.listBoards({ cwd }).pipe(Effect.mapError(mapStudioError));
+    }),
+  ),
+  studio_canvas_read: McpToolAccess.reads((input) =>
+    Effect.gen(function* () {
+      const cwd = yield* resolveWorkspaceCwd(input.cwd);
+      const canvas = yield* GameCanvasService.GameCanvasService;
+      return yield* canvas
+        .readBoard({
+          cwd,
+          ...(input.boardId !== undefined ? { boardId: input.boardId } : {}),
+        })
+        .pipe(Effect.mapError(mapStudioError));
+    }),
+  ),
+  studio_canvas_edit: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const cwd = yield* resolveWorkspaceCwd(input.cwd);
+        const canvas = yield* GameCanvasService.GameCanvasService;
+        return yield* canvas
+          .applyOps({
+            cwd,
+            ...(input.boardId !== undefined ? { boardId: input.boardId } : {}),
+            ...(input.expectedRevision !== undefined
+              ? { expectedRevision: input.expectedRevision }
+              : {}),
+            ...(input.batch !== undefined ? { batch: input.batch } : {}),
+            ops: stampAgentAuthor(input.ops),
+          })
+          .pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+  studio_assets_list: McpToolAccess.reads((input) =>
+    Effect.gen(function* () {
+      const cwd = yield* resolveWorkspaceCwd(input.cwd);
+      const assets = yield* GameAssetsService.GameAssetsService;
+      return yield* assets.list({ ...input, cwd }).pipe(Effect.mapError(mapStudioError));
+    }),
+  ),
+  studio_assets_configure: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const cwd = yield* resolveWorkspaceCwd(input.cwd);
+        const assets = yield* GameAssetsService.GameAssetsService;
+        return yield* assets
+          .saveConfig({ cwd, config: input.config })
+          .pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+  studio_assets_crop: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const cwd = yield* resolveWorkspaceCwd(input.cwd);
+        const assets = yield* GameAssetsService.GameAssetsService;
+        return yield* assets
+          .cropImage({
+            cwd,
+            relativePath: input.relativePath,
+            x: input.x,
+            y: input.y,
+            width: input.width,
+            height: input.height,
+            ...(input.outputPath !== undefined ? { outputPath: input.outputPath } : {}),
+          })
+          .pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+  studio_assets_split_spritesheet: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const cwd = yield* resolveWorkspaceCwd(input.cwd);
+        const assets = yield* GameAssetsService.GameAssetsService;
+        return yield* assets
+          .splitSpritesheet({
+            cwd,
+            relativePath: input.relativePath,
+            cols: input.cols,
+            rows: input.rows,
+            ...(input.outputDir !== undefined ? { outputDir: input.outputDir } : {}),
+            ...(input.prefix !== undefined ? { prefix: input.prefix } : {}),
+            ...(input.writeAtlasJson !== undefined ? { writeAtlasJson: input.writeAtlasJson } : {}),
+          })
+          .pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+  studio_game_server_inspect: McpToolAccess.reads((input) =>
+    Effect.gen(function* () {
+      const cwd = yield* resolveWorkspaceCwd(input.cwd);
+      const gameServer = yield* GameServerRuntimeService.GameServerRuntimeService;
+      return yield* gameServer.inspect({ cwd }).pipe(Effect.mapError(mapStudioError));
+    }),
+  ),
+  studio_game_server_status: McpToolAccess.reads((input) =>
+    Effect.gen(function* () {
+      const cwd = yield* resolveWorkspaceCwd(input.cwd);
+      const gameServer = yield* GameServerRuntimeService.GameServerRuntimeService;
+      return yield* gameServer.status({ cwd }).pipe(Effect.mapError(mapStudioError));
+    }),
+  ),
+  studio_game_server_start: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const cwd = yield* resolveWorkspaceCwd(input.cwd);
+        const gameServer = yield* GameServerRuntimeService.GameServerRuntimeService;
+        const payload = {
+          cwd,
+          ...(input.config !== undefined ? { config: input.config } : {}),
+        };
+        return yield* (
+          input.restart === true ? gameServer.restart(payload) : gameServer.start(payload)
+        ).pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+  studio_game_server_stop: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const cwd = yield* resolveWorkspaceCwd(input.cwd);
+        const gameServer = yield* GameServerRuntimeService.GameServerRuntimeService;
+        return yield* gameServer.stop({ cwd }).pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+} satisfies McpToolAccess.Handlers<typeof GameStudioToolkit.tools>;
+
+export const layer = McpToolAccess.toLayer(GameStudioToolkit, handlers);

@@ -268,6 +268,9 @@ import {
 import { parseBase64DataUrl } from "./imageMime.ts";
 import { deletePendingAttachment, issueAttachmentUploadUrl } from "./assets/AttachmentUpload.ts";
 import * as PortScanner from "./preview/PortScanner.ts";
+import * as GameAssetsService from "./gameStudio/GameAssetsService.ts";
+import * as GameCanvasService from "./gameStudio/GameCanvasService.ts";
+import * as GameServerRuntimeService from "./gameStudio/GameServerRuntimeService.ts";
 import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
 import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalWrites.ts";
@@ -3405,6 +3408,9 @@ const layerWsRpc = (
         const vcsStatusBroadcaster = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
         const previewManager = yield* PreviewManager.PreviewManager;
         const portDiscovery = yield* PortScanner.PortDiscovery;
+        const gameAssets = yield* GameAssetsService.GameAssetsService;
+        const gameCanvas = yield* GameCanvasService.GameCanvasService;
+        const gameServer = yield* GameServerRuntimeService.GameServerRuntimeService;
         const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
         const providerInstances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
         const acpRegistryCatalog = yield* AcpRegistrySupport.AcpRegistryCatalog;
@@ -4938,6 +4944,26 @@ const layerWsRpc = (
           [WS_METHODS.deviceAction]: (input) => deviceService.action(input),
           [WS_METHODS.subscribeDeviceState]: (_input) => DeviceService.stateStream(deviceService),
           [WS_METHODS.previewStopLocalServer]: (input) => portDiscovery.stopServer(input),
+          [WS_METHODS.gameStudioAssetsList]: (input) => gameAssets.list(input),
+          [WS_METHODS.gameStudioAssetsSaveConfig]: (input) => gameAssets.saveConfig(input),
+          [WS_METHODS.gameStudioAssetsCropImage]: (input) => gameAssets.cropImage(input),
+          [WS_METHODS.gameStudioAssetsSplitSpritesheet]: (input) =>
+            gameAssets.splitSpritesheet(input),
+          [WS_METHODS.gameStudioAssetsWriteAsset]: (input) => gameAssets.writeAsset(input),
+          [WS_METHODS.gameStudioAssetsDeleteAsset]: (input) => gameAssets.deleteAsset(input),
+          [WS_METHODS.gameStudioCanvasListBoards]: (input) => gameCanvas.listBoards(input),
+          [WS_METHODS.gameStudioCanvasReadBoard]: (input) => gameCanvas.readBoard(input),
+          [WS_METHODS.gameStudioCanvasCreateBoard]: (input) => gameCanvas.createBoard(input),
+          [WS_METHODS.gameStudioCanvasDeleteBoard]: (input) => gameCanvas.deleteBoard(input),
+          [WS_METHODS.gameStudioCanvasApplyOps]: (input) => gameCanvas.applyOps(input),
+          [WS_METHODS.gameStudioCanvasSubscribe]: (input) => gameCanvas.subscribe(input),
+          [WS_METHODS.gameStudioServerInspect]: (input) => gameServer.inspect(input),
+          [WS_METHODS.gameStudioServerStatus]: (input) => gameServer.status(input),
+          [WS_METHODS.gameStudioServerStart]: (input) => gameServer.start(input),
+          [WS_METHODS.gameStudioServerStop]: (input) => gameServer.stop(input),
+          [WS_METHODS.gameStudioServerRestart]: (input) => gameServer.restart(input),
+          [WS_METHODS.gameStudioServerSaveConfig]: (input) => gameServer.saveConfig(input),
+          [WS_METHODS.gameStudioServerSubscribe]: (input) => gameServer.subscribe(input),
           [WS_METHODS.subscribeDiscoveredLocalServers]: (input) =>
             Stream.callback<DiscoveredLocalServerList>((queue) =>
               Effect.gen(function* () {

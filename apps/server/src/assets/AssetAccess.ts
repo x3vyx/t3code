@@ -121,6 +121,10 @@ const PREVIEW_ASSET_EXTENSIONS = new Set([
   ".ttf",
   ".woff",
   ".woff2",
+  ".glb",
+  ".gltf",
+  ".obj",
+  ".mtl",
 ]);
 
 const isPreviewDependencyPath = (filePath: string, path: Path.Path) =>

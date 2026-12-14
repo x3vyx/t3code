@@ -170,7 +170,9 @@ function OpenContentSearchDialog(props: {
       return;
     }
     props.onOpenChange(false);
-    useRightPanelStore.getState().openFile(target.threadRef, match.path, match.lineNumber);
+    useRightPanelStore
+      .getState()
+      .openFile(target.threadRef, match.path, match.lineNumber, "preview");
   };
   const fileCount = matchCounts.size;
   const showSearchStatus =

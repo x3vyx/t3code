@@ -26,6 +26,9 @@ import * as DeviceService from "../device/DeviceService.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EnvironmentThemeService from "../environmentTheme.ts";
 import * as HomeWidgets from "../homeWidgets.ts";
+import * as GameAssetsService from "../gameStudio/GameAssetsService.ts";
+import * as GameCanvasService from "../gameStudio/GameCanvasService.ts";
+import * as GameServerRuntimeService from "../gameStudio/GameServerRuntimeService.ts";
 import * as GitManager from "../git/GitManager.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as IssueService from "../issue/IssueService.ts";
@@ -93,6 +96,7 @@ import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as VcsProjectConfig from "../vcs/VcsProjectConfig.ts";
 import * as VcsStatusBroadcaster from "../vcs/VcsStatusBroadcaster.ts";
 import * as WorkflowForge from "../workflows/WorkflowForge.ts";
+import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
 import * as LayoutCommandApprovals from "../workspace/LayoutCommandApprovals.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
@@ -245,6 +249,7 @@ const layerSourceControlDrivers = Layer.mergeAll(
   ServerSourceControlHost.layer,
   CheckpointStore.layer,
   WorkspaceFolders.layer,
+  KnownWorkspaces.layer,
 ).pipe(Layer.provideMerge(layerVcs));
 
 const layerSourceControl = Layer.mergeAll(
@@ -252,6 +257,9 @@ const layerSourceControl = Layer.mergeAll(
   PullRequestProviderRegistry.layer,
   IssueTrackerRegistry.layer,
   ProjectEnrichmentService.layer,
+  GameAssetsService.layer,
+  GameCanvasService.layer,
+  GameServerRuntimeService.layer,
 ).pipe(Layer.provideMerge(layerSourceControlDrivers));
 
 const layerRepos = Layer.mergeAll(
