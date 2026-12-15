@@ -47,7 +47,8 @@ jobs:
           tag="${release%% *}"
           published="${release##* }"
           [ -n "$tag" ] || { echo "No upstream nightly found." >&2; exit 1; }
-          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          latest_body="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].body // ""')"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || printf '%s' "$latest_body" | grep -Fq "Upstream [$tag]"; then
             echo "$tag is already published."
             exit 0
           fi

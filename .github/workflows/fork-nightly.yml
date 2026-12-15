@@ -41,14 +41,36 @@ jobs:
         run: |
           tag="$(gh api "repos/$UPSTREAM/releases?per_page=30" --jq '[.[] | select(.prerelease and (.draft | not) and (.tag_name | test("-nightly\\.")))][0].tag_name')"
           [ -n "$tag" ] || { echo "No upstream nightly found." >&2; exit 1; }
+          latest_body="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].body // ""')"
+          already_published=false
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || printf '%s' "$latest_body" | grep -Fq "Upstream [$tag]"; then
+            already_published=true
+          fi
+          publish_tag="$tag"
+          if [ "$FORCE" = true ] && [ "$already_published" = true ]; then
+            prefix="${tag%.*}."
+            highest_num="${tag##*.}"
+            for existing in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '.[].tag_name'); do
+              case "$existing" in
+                "${prefix}"*)
+                  num="${existing##*.}"
+                  if [[ "$num" =~ ^[0-9]+$ ]] && [ "$num" -gt "$highest_num" ]; then
+                    highest_num="$num"
+                  fi
+                  ;;
+              esac
+            done
+            publish_tag="${prefix}$((highest_num + 1))"
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-          if [ "$FORCE" != true ] && gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          echo "publish_tag=$publish_tag" >> "$GITHUB_OUTPUT"
+          echo "version=${publish_tag#v}" >> "$GITHUB_OUTPUT"
+          if [ "$FORCE" != true ] && [ "$already_published" = true ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "$tag is already published."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "Building $tag."
+            echo "Building $publish_tag (from upstream $tag)."
           fi
 
       - name: Checkout upstream nightly
@@ -166,7 +188,7 @@ jobs:
       - name: Publish
         if: steps.nightly.outputs.skip != 'true' && (github.event_name == 'schedule' || inputs.publish)
         env:
-          TAG: ${{ steps.nightly.outputs.tag }}
+          TAG: ${{ steps.nightly.outputs.publish_tag }}
           VERSION: ${{ steps.nightly.outputs.version }}
           PARTIAL: ${{ steps.tray.outputs.partial }}
         run: |
