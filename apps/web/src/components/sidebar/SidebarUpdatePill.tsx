@@ -515,7 +515,7 @@ function SidebarUpdateControl() {
   const canRetryUpdateCheck =
     isElectron &&
     state?.enabled === true &&
-    (state.status === "error" || providerCheckFailed) &&
+    (state.channel === "nightly" || state.status === "error" || providerCheckFailed) &&
     getDesktopUpdateDisabledReason(state, updatesDenial, messages) === null;
 
   let control: ReactNode = null;
