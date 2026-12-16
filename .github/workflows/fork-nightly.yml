@@ -146,6 +146,11 @@ jobs:
           vp install
           vp run --filter "@t3tools/desktop" ensure:electron
 
+      # Upstream can change code the fork commits call without causing a merge conflict.
+      - name: Type-check with the fork commits
+        if: steps.nightly.outputs.skip != 'true'
+        run: vp exec effect-tsgo vp check --no-fmt --no-lint
+
       - name: Run the tray unit tests
         if: steps.nightly.outputs.skip != 'true'
         working-directory: apps/desktop
