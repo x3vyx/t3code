@@ -95,6 +95,12 @@ async function main() {
     const { app, pid, info } = await launch();
     try {
       check("A1 main window opens visible", info.visible, info.url);
+      // The build swaps the name line by line in the desktop code. Skipped when that commit was left out.
+      if (fs.existsSync(path.join(repo, "scripts/lib/app-name.ts"))) {
+        const shown = await (await mainPage(app)).evaluate(() => window.desktopBridge.getAppBranding().displayName);
+        const names = [shown, await app.evaluate(({ app: a }) => a.getName())];
+        check("A1b the app calls itself X3 Studio", names.every((name) => name.startsWith("X3 Studio")), names.join(" | "));
+      }
       clickX(info.hwnd);
       await until(async () => (await mainInfo(app)).visible === false, 8_000, "window hidden");
       await delay(1500);

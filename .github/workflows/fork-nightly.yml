@@ -104,7 +104,10 @@ jobs:
           [ "$count" -ge 1 ] && [ "$count" -le 10 ] || { echo "Expected 1 to 10 fork commits, found $count." >&2; exit 1; }
           git fetch --depth=$((count + 1)) "https://github.com/$GITHUB_REPOSITORY.git" "$TRAY_BRANCH"
           notes="$RUNNER_TEMP/fork-notes.md"
-          printf 'Upstream [%s](https://github.com/%s/releases/tag/%s) with these fork commits:\n\n' "$TAG" "$UPSTREAM" "$TAG" > "$notes"
+          {
+            printf 'X3 Studio is an unofficial fork based on the T3 Code source code. T3 Tools, Inc. does not make, endorse, or support it.\n\n'
+            printf 'Upstream [%s](https://github.com/%s/releases/tag/%s) with these fork commits:\n\n' "$TAG" "$UPSTREAM" "$TAG"
+          } > "$notes"
           first=true
           partial=""
           for sha in $(git rev-list --reverse -n "$count" FETCH_HEAD); do
@@ -192,6 +195,38 @@ jobs:
           node .fork-automation/.github/scripts/enable-inspect-fuse.cjs "$test_exe"
           node .fork-automation/.github/scripts/tray-e2e.cjs "$test_exe" "$(cygpath -w "$RUNNER_TEMP/shots")"
 
+      # Installs on this feed update themselves: the new installer has to work on top of the last release.
+      - name: Test updating from the last release
+        if: steps.nightly.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.nightly.outputs.version }}
+        run: |
+          $last = gh release list -R $env:GITHUB_REPOSITORY --limit 1 --json tagName --jq '.[0].tagName'
+          if (-not $last) { Write-Host "No release to update from."; exit 0 }
+          gh release download $last -R $env:GITHUB_REPOSITORY -p '*-x64.exe' -D "$env:RUNNER_TEMP/last-release"
+          function Get-Install {
+            $entry = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object UninstallString -like '*\Programs\t3code\*')
+            $folder = Split-Path ($entry[0].UninstallString -split '"')[1]
+            $shell = New-Object -ComObject WScript.Shell
+            $links = @(Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\*.lnk", ([Environment]::GetFolderPath('Desktop') + '\*.lnk') |
+              Where-Object { $shell.CreateShortcut($_.FullName).TargetPath -like "$folder\*" })
+            [pscustomobject]@{
+              Entries = $entry.Count; Name = $entry[0].DisplayName; Version = $entry[0].DisplayVersion
+              Program = (Get-ChildItem "$folder\*.exe" -Exclude 'Uninstall*').FullName -join '; '
+              Links = $links.Name -join '; '; Targets = ($links | ForEach-Object { $shell.CreateShortcut($_.FullName).TargetPath } | Sort-Object -Unique) -join '; '
+            }
+          }
+          Start-Process (Get-Item "$env:RUNNER_TEMP/last-release/*.exe").FullName -ArgumentList '/S' -Wait
+          $before = Get-Install
+          Start-Process (Get-Item 'release-fork/*-x64.exe').FullName -ArgumentList '--updated', '/S' -Wait
+          $after = Get-Install
+          $before, $after | Format-List
+          if ($after.Entries -ne 1) { throw "The update left $($after.Entries) installs." }
+          if ($after.Version -ne $env:VERSION) { throw "The update did not install $env:VERSION." }
+          if ($after.Program -ne $before.Program) { throw "The program moved, so pins and the sign-in entry would break." }
+          if ($after.Targets -ne $after.Program) { throw "The shortcuts do not open the program." }
+
       - name: Publish
         if: steps.nightly.outputs.skip != 'true' && (github.event_name == 'schedule' || inputs.publish)
         env:
@@ -201,7 +236,7 @@ jobs:
         run: |
           gh release create "$TAG" release-fork/T3-Code-*-x64.exe release-fork/T3-Code-*-x64.exe.blockmap release-fork/nightly.yml \
             -R "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --prerelease --latest=false \
-            --title "T3 Code Nightly $VERSION + tray$PARTIAL" \
+            --title "X3 Studio $VERSION$PARTIAL" \
             --notes-file "$RUNNER_TEMP/fork-notes.md"
 
       - name: Remove old releases
