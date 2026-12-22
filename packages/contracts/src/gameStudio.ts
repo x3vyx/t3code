@@ -94,6 +94,8 @@ export const GameAssetConfig = Schema.Struct({
   /** Folders left out of the library until hidden folders are shown. */
   hiddenDirs: Schema.optionalKey(Schema.Array(GameStudioPath)),
   importDir: Schema.optionalKey(GameStudioPath),
+  /** The picture or video the app shows behind this project's chats. */
+  scene: Schema.optionalKey(GameStudioPath),
 });
 export type GameAssetConfig = typeof GameAssetConfig.Type;
 
@@ -251,6 +253,48 @@ export const GameStudioLibraryEvent = Schema.Union([
   }),
 ]);
 export type GameStudioLibraryEvent = typeof GameStudioLibraryEvent.Type;
+
+export const GameStudioSceneSubscribeInput = GameStudioLibrarySubscribeInput;
+export type GameStudioSceneSubscribeInput = typeof GameStudioSceneSubscribeInput.Type;
+
+const HexColor = Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/u));
+
+/** What the app shows behind a project's chats. */
+export const GameStudioScene = Schema.Struct({
+  /** Null when nothing in the project is good enough. */
+  picture: Schema.NullOr(
+    Schema.Struct({
+      relativePath: GameStudioPath,
+      kind: Schema.Literals(["image", "video"]),
+      modifiedAt: IsoDateTime,
+      width: PositiveInt,
+      height: PositiveInt,
+      /** Whether the server has its loop, which takes a while to make. */
+      moves: Schema.Boolean,
+    }),
+  ),
+  /** Taken from the picture, or from the project when it has none. */
+  colors: Schema.Struct({ shade: HexColor, lamp: HexColor, glow: HexColor }),
+  /** How far the picture is turned down so text stays readable. */
+  dim: Fraction,
+  /** Whether someone chose it, so the app does not choose another. */
+  pinned: Schema.Boolean,
+  /** Prefix of its picture and loop URLs, signed for this workspace. */
+  relativeUrl: Schema.String.check(Schema.isMaxLength(8_192)),
+});
+export type GameStudioScene = typeof GameStudioScene.Type;
+
+export const GameStudioSceneChooseInput = Schema.Struct({
+  cwd: GameStudioPath,
+  /** The file to keep behind the chats, or null to let the app choose. */
+  pin: Schema.optionalKey(Schema.NullOr(GameStudioPath)),
+  /** A file the app should not choose again. */
+  skip: Schema.optionalKey(GameStudioPath),
+});
+export type GameStudioSceneChooseInput = typeof GameStudioSceneChooseInput.Type;
+
+export const GameStudioSceneChooseResult = Schema.Struct({ pinned: Schema.Boolean });
+export type GameStudioSceneChooseResult = typeof GameStudioSceneChooseResult.Type;
 
 export const GameStudioReviewUpdateInput = Schema.Struct({
   cwd: GameStudioPath,

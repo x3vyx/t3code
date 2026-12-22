@@ -378,10 +378,11 @@ const make = Effect.gen(function* () {
         .resolve(library.root, candidate, { directory: true })
         .pipe(Effect.map(({ relativePath }) => relativePath));
     const hidden = yield* Effect.forEach(input.config.hiddenDirs ?? [], folder);
-    const { importDir } = input.config;
+    const { importDir, scene } = input.config;
     const config = {
       ...(hidden.length > 0 ? { hiddenDirs: [...new Set(hidden)].toSorted() } : {}),
       ...(importDir ? { importDir: yield* folder(importDir) } : {}),
+      ...(scene ? { scene: (yield* paths.resolve(library.root, scene)).relativePath } : {}),
     };
     yield* library.saveConfig(config);
     return { cwd: library.root, config };

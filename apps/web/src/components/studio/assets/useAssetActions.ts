@@ -21,6 +21,7 @@ import { useFileContextMenu, type FileContextMenuAction } from "~/fileContextMen
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { readLocalApi } from "~/localApi";
 import { gameStudioEnvironment, studioMediaUrl, type StudioMedia } from "~/state/gameStudio";
+import { useChooseScene } from "~/scene/useScene";
 import { formatEnvironmentQueryError } from "~/state/query";
 import { pictureFile, pictureUrl } from "~/state/studioMedia";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -47,6 +48,7 @@ type AssetAction =
   | "copy-path"
   | "download"
   | "add-to-canvas"
+  | "use-as-scene"
   | "delete";
 
 const absolutePath = (cwd: string, relativePath: string) => {
@@ -60,6 +62,7 @@ export function useAssetActions({
   environmentId,
   cwd,
   media,
+  scene,
   reviews,
   chat,
   onAddToCanvas,
@@ -68,6 +71,8 @@ export function useAssetActions({
   environmentId: EnvironmentId;
   cwd: string;
   media: StudioMedia | null;
+  /** The file someone chose to keep behind the project's chats. */
+  scene: string | undefined;
   reviews: ReadonlyMap<string, GameReview>;
   chat: StudioChat;
   onAddToCanvas?: ((asset: GameAssetEntry) => void) | undefined;
@@ -79,6 +84,7 @@ export function useAssetActions({
   const update = useAtomCommand(gameStudioEnvironment.updateReview, { reportFailure: false });
   const remove = useAtomCommand(gameStudioEnvironment.deleteAsset, { reportFailure: false });
   const canWrite = useAtomValue(gameStudioEnvironment.updateReview.permissionAtom(environmentId));
+  const { canChoose, chooseScene } = useChooseScene(environmentId, cwd);
 
   const report = (title: string, error: unknown) =>
     void toastManager.add({ type: "error", title, description: thrownErrorMessage(error, m) });
@@ -195,6 +201,17 @@ export function useAssetActions({
         ...(onAddToCanvas && canWrite
           ? [{ id: "add-to-canvas" as const, label: gt`Add to canvas` }]
           : []),
+        ...(canChoose && !asset.sequence && (asset.kind === "image" || asset.kind === "video")
+          ? [
+              {
+                id: "use-as-scene" as const,
+                label:
+                  asset.relativePath === scene
+                    ? gt`Stop using behind the chats`
+                    : gt`Use behind the chats`,
+              },
+            ]
+          : []),
       ]),
       ...separated([
         ...files.buildItems({
@@ -249,6 +266,8 @@ export function useAssetActions({
         return download(asset);
       case "add-to-canvas":
         return onAddToCanvas?.(asset);
+      case "use-as-scene":
+        return void chooseScene({ pin: asset.relativePath === scene ? null : asset.relativePath });
       case "delete":
         return void deleteAsset(asset, afterDelete);
       default:

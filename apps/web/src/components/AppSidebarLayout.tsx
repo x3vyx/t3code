@@ -67,6 +67,7 @@ import {
 } from "./ui/sidebar";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
+import { SceneBackdrop } from "../scene/SceneBackdrop";
 import { resolveThreadRouteRef } from "../threadRoutes";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
@@ -518,6 +519,7 @@ export function AppSidebarLayout({
             </Sidebar>
           </>
         ) : null}
+        <SceneBackdrop />
         {children}
         <BackgroundThreadAnnouncer />
         <RecentThreadSwitcher />

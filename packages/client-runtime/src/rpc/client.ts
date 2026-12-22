@@ -86,6 +86,7 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.subscribeDiscoveredLocalServers
   | typeof WS_METHODS.gameStudioLibrarySubscribe
   | typeof WS_METHODS.gameStudioCanvasSubscribe
+  | typeof WS_METHODS.gameStudioSceneSubscribe
   | typeof WS_METHODS.gameStudioStorySubscribe
   | typeof WS_METHODS.gameStudioPlaySubscribe
   | typeof WS_METHODS.subscribeDeviceState

@@ -134,7 +134,7 @@ const StudioNotesResolveTool = Tool.make("studio_notes_resolve", {
 const StudioAssetsConfigureTool = Tool.make("studio_assets_configure", {
   ...shared,
   description:
-    "Replace the Assets panel settings: hiddenDirs are left out of listings, importDir receives added files. Pass an empty config to reset.",
+    "Replace the Assets panel settings: hiddenDirs are left out of listings, importDir receives added files, scene is the picture or video kept behind the project's chats. Pass an empty config to reset.",
   parameters: Schema.Struct({ cwd: OptionalCwd, config: GameAssetConfig }),
   success: GameStudioAssetsSaveConfigResult,
 }).annotate(Tool.Destructive, false);

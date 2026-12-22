@@ -16,6 +16,7 @@ import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
 import * as RcMap from "effect/RcMap";
 import * as Schema from "effect/Schema";
@@ -71,6 +72,8 @@ export class MediaLibrary extends Context.Service<
   {
     /** Takes a root that `studioPaths` accepted. */
     readonly open: (root: string) => Effect.Effect<OpenLibrary, GameStudioError, Scope.Scope>;
+    /** Has the root of every library whose settings were saved here. */
+    readonly configSaves: PubSub.PubSub<string>;
   }
 >()("t3/gameStudio/MediaLibrary") {}
 
@@ -80,6 +83,7 @@ const make = Effect.gen(function* () {
   const project = yield* projectConfig;
   const stored = yield* studioReviews;
   const platform = yield* HostProcess.Platform;
+  const configSaves = yield* PubSub.unbounded<string>();
 
   const readConfig = Effect.fn("MediaLibrary.readConfig")(function* (root: string) {
     const { settings } = yield* project.read(root);
@@ -278,6 +282,7 @@ const make = Effect.gen(function* () {
           config,
           revision: current.revision + 1,
         }));
+        yield* PubSub.publish(configSaves, root);
       }),
       updateReview: Effect.fn("MediaLibrary.updateReview")(function* (input) {
         return yield* reviewLock.withPermits(1)(
@@ -312,6 +317,7 @@ const make = Effect.gen(function* () {
     open: Effect.fn("MediaLibrary.open")(function* (root) {
       return yield* RcMap.get(libraries, root);
     }),
+    configSaves,
   });
 });
 

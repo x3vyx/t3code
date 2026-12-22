@@ -48,6 +48,10 @@ import {
   GameStudioPlaySubscribeInput,
   GameStudioReviewUpdateInput,
   GameStudioReviewUpdateResult,
+  GameStudioScene,
+  GameStudioSceneChooseInput,
+  GameStudioSceneChooseResult,
+  GameStudioSceneSubscribeInput,
   GameStudioStorySubscribeInput,
   GameStoryEvent,
 } from "./gameStudio.ts";
@@ -68,6 +72,8 @@ export const GAME_STUDIO_WS_METHODS = {
   gameStudioCanvasDeleteBoard: "gameStudio.canvas.deleteBoard",
   gameStudioCanvasApplyOps: "gameStudio.canvas.applyOps",
   gameStudioCanvasSubscribe: "gameStudio.canvas.subscribe",
+  gameStudioSceneSubscribe: "gameStudio.scene.subscribe",
+  gameStudioSceneChoose: "gameStudio.scene.choose",
   gameStudioStorySubscribe: "gameStudio.story.subscribe",
   gameStudioPlayList: "gameStudio.play.list",
   gameStudioPlayStart: "gameStudio.play.start",
@@ -86,6 +92,7 @@ export const GAME_STUDIO_GUARDED_RPC_SCOPES = {
   [M.gameStudioAssetsWriteAsset]: AuthFilesystemWriteScope,
   [M.gameStudioAssetsDeleteAsset]: AuthFilesystemWriteScope,
   [M.gameStudioReviewsUpdate]: AuthFilesystemWriteScope,
+  [M.gameStudioSceneChoose]: AuthFilesystemWriteScope,
   [M.gameStudioCanvasCreateBoard]: AuthFilesystemWriteScope,
   [M.gameStudioCanvasDeleteBoard]: AuthFilesystemWriteScope,
   [M.gameStudioCanvasApplyOps]: AuthFilesystemWriteScope,
@@ -102,6 +109,7 @@ export const GAME_STUDIO_READ_RPC_SCOPES = {
   [M.gameStudioLibrarySubscribe]: AuthFilesystemReadScope,
   [M.gameStudioCanvasListBoards]: AuthFilesystemReadScope,
   [M.gameStudioCanvasSubscribe]: AuthFilesystemReadScope,
+  [M.gameStudioSceneSubscribe]: AuthFilesystemReadScope,
   // It has what the chat says, and the media a chat shows is served to whoever can read it.
   [M.gameStudioStorySubscribe]: AuthOrchestrationReadScope,
   [M.gameStudioPlayList]: AuthFilesystemReadScope,
@@ -187,6 +195,17 @@ export const GAME_STUDIO_RPCS = [
     success: GameCanvasBoard,
     error,
     stream: true,
+  }),
+  Rpc.make(M.gameStudioSceneSubscribe, {
+    payload: GameStudioSceneSubscribeInput,
+    success: GameStudioScene,
+    error,
+    stream: true,
+  }),
+  Rpc.make(M.gameStudioSceneChoose, {
+    payload: GameStudioSceneChooseInput,
+    success: GameStudioSceneChooseResult,
+    error,
   }),
   Rpc.make(M.gameStudioStorySubscribe, {
     payload: GameStudioStorySubscribeInput,

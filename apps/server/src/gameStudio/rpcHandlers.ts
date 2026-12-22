@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as GameAssetsService from "./GameAssetsService.ts";
 import * as GameCanvasService from "./GameCanvasService.ts";
 import * as GamePlayService from "./GamePlayService.ts";
+import * as GameSceneService from "./GameSceneService.ts";
 import * as GameStoryService from "./GameStoryService.ts";
 
 /** The Studio's part of the WebSocket handlers, kept here so `ws.ts` changes by two lines. */
@@ -11,6 +12,7 @@ export const makeGameStudioRpcHandlers = Effect.gen(function* () {
   const assets = yield* GameAssetsService.GameAssetsService;
   const canvas = yield* GameCanvasService.GameCanvasService;
   const play = yield* GamePlayService.GamePlayService;
+  const scene = yield* GameSceneService.GameSceneService;
   const story = yield* GameStoryService.GameStoryService;
   return {
     [M.gameStudioAssetsList]: assets.list,
@@ -28,6 +30,8 @@ export const makeGameStudioRpcHandlers = Effect.gen(function* () {
     [M.gameStudioCanvasDeleteBoard]: canvas.deleteBoard,
     [M.gameStudioCanvasApplyOps]: canvas.applyOps,
     [M.gameStudioCanvasSubscribe]: canvas.subscribe,
+    [M.gameStudioSceneSubscribe]: scene.subscribe,
+    [M.gameStudioSceneChoose]: scene.choose,
     [M.gameStudioStorySubscribe]: story.subscribe,
     [M.gameStudioPlayList]: play.list,
     [M.gameStudioPlayStart]: play.start,

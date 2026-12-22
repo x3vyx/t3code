@@ -13,6 +13,7 @@ import { useState, type ReactElement } from "react";
 import { useEnvironmentThemeDefinitions } from "../../hooks/useEnvironmentTheme";
 import { readThemeHalvesRaw } from "../../hooks/useTheme";
 import { cn } from "../../lib/utils";
+import { SCENE_THEME } from "../../scene/sceneTheme";
 import { textDirection } from "../../textDirection";
 import {
   getThemeDefinition,
@@ -57,6 +58,7 @@ import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, plural, part } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
+  SCENE_THEME,
   T3_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,

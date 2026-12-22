@@ -1,0 +1,351 @@
+/* Every rule below stays inside this theme, so the others look as they always did. */
+[data-scene="backdrop"] {
+  display: none;
+}
+
+html[data-theme-id="x3-studio"] [data-scene="backdrop"] {
+  --scene-sidebar: var(--sidebar-width, 16rem);
+  --scene-sidebar-veil: 88%;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  contain: strict;
+  background: var(--app-theme-canvas);
+  pointer-events: none;
+}
+
+/*
+ * Four steps a second, drawn by the graphics card alone. A smooth animation would draw as often as
+ * the display does, and at this pace nobody sees the steps.
+ */
+@keyframes scene-wide {
+  to {
+    transform: translate3d(-1.6%, -0.9%, 0) scale(1.07);
+  }
+}
+@keyframes scene-tall {
+  to {
+    transform: scale(1.05);
+  }
+}
+@keyframes scene-first-light {
+  to {
+    transform: translate3d(14rem, 6rem, 0);
+  }
+}
+@keyframes scene-second-light {
+  to {
+    transform: translate3d(-16rem, -8rem, 0);
+  }
+}
+[data-scene="picture"] > :is(img, video),
+[data-scene="light"]::before,
+[data-scene="light"]::after {
+  animation: 50s steps(200) infinite alternate paused;
+  will-change: transform;
+}
+[data-scene="backdrop"][data-drifting] > [data-scene="picture"] > :is(img, video),
+[data-scene="backdrop"][data-drifting] > [data-scene="light"]::before,
+[data-scene="backdrop"][data-drifting] > [data-scene="light"]::after {
+  animation-play-state: running;
+}
+
+/* ---- The picture ---- */
+
+[data-scene="picture"] {
+  position: absolute;
+  inset: 0;
+  background: var(--app-theme-canvas);
+  opacity: 0;
+  transition: opacity var(--scene-fade) ease-out;
+}
+[data-scene="picture"][data-state="shown"] {
+  opacity: 1;
+}
+[data-scene="picture"] > :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transform-origin: 60% 40%;
+  transform: scale(1.02);
+  animation-name: scene-wide;
+}
+[data-scene="picture"] > video {
+  opacity: 0;
+  transition: opacity 0.7s ease-out;
+}
+[data-scene="picture"] > video[data-started] {
+  opacity: 1;
+}
+[data-scene="picture"]::after {
+  position: absolute;
+  inset: 0;
+  background: color-mix(
+    in srgb,
+    var(--app-theme-canvas) calc(var(--scene-dim) * 100%),
+    transparent
+  );
+  content: "";
+}
+
+/* A tall one stands at the right like a poster and fades into the dark. */
+[data-scene="picture"][data-narrow] > :is(img, video) {
+  left: auto;
+  width: auto;
+  aspect-ratio: var(--scene-ratio);
+  transform-origin: 100% 45%;
+  transform: none;
+  animation-name: scene-tall;
+}
+[data-scene="picture"][data-narrow]::after {
+  background:
+    linear-gradient(
+      90deg,
+      var(--app-theme-canvas) calc(100% - var(--scene-ratio) * 100vh),
+      color-mix(in srgb, var(--app-theme-canvas) 30%, transparent)
+        calc(100% - var(--scene-ratio) * 70vh),
+      transparent calc(100% - var(--scene-ratio) * 45vh)
+    ),
+    color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-dim) * 100%), transparent);
+}
+
+/* ---- The light of a tall picture, or of a project without one ---- */
+
+[data-scene="light"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--scene-fade) ease-out;
+}
+[data-scene="backdrop"]:not([data-picture="wide"]) {
+  --scene-sidebar-veil: 24%;
+}
+[data-scene="backdrop"]:not([data-picture="wide"]) > [data-scene="light"] {
+  opacity: 1;
+}
+[data-scene="light"]::before,
+[data-scene="light"]::after {
+  position: absolute;
+  top: calc(var(--scene-light-y) - 60rem);
+  left: calc(var(--scene-light-x) - 60rem);
+  width: 120rem;
+  height: 120rem;
+  content: "";
+  background: radial-gradient(
+    closest-side,
+    var(--scene-light),
+    color-mix(in srgb, var(--scene-light) 62%, transparent) 30%,
+    color-mix(in srgb, var(--scene-light) 22%, transparent) 64%,
+    transparent
+  );
+}
+[data-scene="light"]::before {
+  --scene-light: color-mix(in srgb, var(--scene-glow) 66%, transparent);
+  --scene-light-x: 10%;
+  --scene-light-y: -6%;
+  animation-name: scene-first-light;
+}
+[data-scene="light"]::after {
+  --scene-light: color-mix(
+    in srgb,
+    color-mix(in oklab, var(--scene-glow), var(--app-theme-accent) 24%) 46%,
+    transparent
+  );
+  --scene-light-x: 44%;
+  --scene-light-y: 122%;
+  animation-name: scene-second-light;
+}
+[data-scene="backdrop"][data-picture="none"] > [data-scene="light"]::after {
+  --scene-light-x: 92%;
+  --scene-light-y: 112%;
+}
+
+/* ---- What keeps text readable ---- */
+
+[data-scene="veil"] {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--app-theme-canvas) var(--scene-sidebar-veil), transparent),
+      color-mix(
+          in srgb,
+          var(--app-theme-canvas) calc(var(--scene-sidebar-veil) * 0.84),
+          transparent
+        )
+        var(--scene-sidebar),
+      color-mix(
+          in srgb,
+          var(--app-theme-canvas) calc(var(--scene-sidebar-veil) * 0.28),
+          transparent
+        )
+        calc(var(--scene-sidebar) + 3.5rem),
+      transparent calc(var(--scene-sidebar) + 8rem)
+    ),
+    linear-gradient(color-mix(in srgb, var(--app-theme-canvas) 66%, transparent), transparent 7rem),
+    var(--surface-grain);
+}
+[data-slot="sidebar"][data-state="collapsed"] ~ [data-scene="backdrop"] {
+  --scene-sidebar: 0px;
+}
+@media (max-width: 47.99rem) {
+  [data-scene="veil"] {
+    background: color-mix(in srgb, var(--app-theme-canvas) 86%, transparent);
+  }
+}
+
+/* ---- The app over it ---- */
+
+html[data-theme-id="x3-studio"] {
+  --scene-line: rgb(255 255 255 / 0.1);
+}
+
+html[data-theme-id="x3-studio"]
+  :is(
+    [data-slot="sidebar-inner"],
+    main[data-slot="sidebar-inset"],
+    main[data-slot="sidebar-inset"] > div:has(> [data-chat-column]),
+    [data-workspace-area="conversation"],
+    [data-workspace-area="panel"],
+    [data-right-panel-tabbar]
+  ) {
+  background: none;
+}
+html[data-theme-id="x3-studio"] main[data-slot="sidebar-inset"]:not(:has([data-chat-column])) {
+  background: color-mix(in srgb, var(--app-theme-canvas) 88%, transparent);
+}
+html[data-theme-id="x3-studio"]
+  :is([data-slot="sidebar-container"], [data-workspace-area="panel"]) {
+  border-color: transparent;
+}
+html[data-theme-id="x3-studio"] svg[data-stage-art] {
+  display: none;
+}
+
+/* The chat gets darker toward the lane it is read in. */
+html[data-theme-id="x3-studio"] main[data-slot="sidebar-inset"] [data-chat-column] {
+  --scene-lane: calc(var(--chat-content-max-width) / 2);
+  --scene-lane-start: 86%;
+  --scene-lane-end: 86%;
+  background: linear-gradient(
+    90deg,
+    transparent calc(50% - var(--scene-lane) - 9rem),
+    color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-lane-start) * 0.24), transparent)
+      calc(50% - var(--scene-lane) - 6rem),
+    color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-lane-start) * 0.75), transparent)
+      calc(50% - var(--scene-lane) - 2.5rem),
+    color-mix(in srgb, var(--app-theme-canvas) var(--scene-lane-start), transparent)
+      calc(50% - var(--scene-lane)),
+    color-mix(in srgb, var(--app-theme-canvas) var(--scene-lane-end), transparent)
+      calc(50% + var(--scene-lane)),
+    color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-lane-end) * 0.75), transparent)
+      calc(50% + var(--scene-lane) + 2.5rem),
+    color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-lane-end) * 0.24), transparent)
+      calc(50% + var(--scene-lane) + 6rem),
+    transparent calc(50% + var(--scene-lane) + 9rem)
+  );
+}
+/* A new chat has little to read, and shows more of its project. */
+html[data-theme-id="x3-studio"]
+  main[data-slot="sidebar-inset"]
+  [data-chat-column]:has([class~="group/draft-hero"]) {
+  --scene-lane-start: 46%;
+  --scene-lane-end: 46%;
+}
+/* Light has no details that text could get lost in, and a veil would cut it into stripes. */
+html[data-theme-id="x3-studio"]
+  [data-scene="backdrop"]:not([data-picture="wide"])
+  ~ main
+  [data-chat-column] {
+  --scene-lane-start: 0%;
+}
+html[data-theme-id="x3-studio"]
+  [data-scene="backdrop"][data-picture="none"]
+  ~ main
+  [data-chat-column] {
+  --scene-lane-end: 0%;
+}
+html[data-theme-id="x3-studio"] [data-right-panel-surface-content] [data-chat-column] {
+  background: none;
+}
+
+html[data-theme-id="x3-studio"] [data-sidebar-row] {
+  border-radius: 7px;
+}
+html[data-theme-id="x3-studio"] [data-sidebar-row]:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+html[data-theme-id="x3-studio"] [data-sidebar-row][aria-current] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--app-theme-accent) 38%, transparent),
+    color-mix(in srgb, var(--app-theme-accent) 11%, transparent) 75%
+  );
+  box-shadow:
+    inset 3px 0 0 var(--app-theme-accent),
+    0 14px 40px -18px color-mix(in srgb, var(--app-theme-accent) 70%, transparent);
+}
+html[data-theme-id="x3-studio"] [data-sidebar-row] > div > div:nth-child(2) > span:first-child {
+  color: rgb(255 255 255 / 0.84);
+}
+html[data-theme-id="x3-studio"]
+  [data-sidebar-row][aria-current]
+  > div
+  > div:nth-child(2)
+  > span:first-child {
+  color: #fff;
+}
+
+html[data-theme-id="x3-studio"] [data-right-panel-surface-content] {
+  margin: 0 12px 12px 0;
+  overflow: clip;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--app-theme-canvas) 93%, transparent);
+  box-shadow:
+    0 0 0 1px var(--scene-line),
+    0 30px 80px -30px #000;
+}
+html[data-theme-id="x3-studio"] [data-right-panel-surface-content] section {
+  background: none;
+}
+
+html[data-theme-id="x3-studio"] [data-user-message-bubble] {
+  border: 0;
+  border-radius: 14px 14px 4px 14px;
+}
+html[data-theme-id="x3-studio"]
+  :is(
+    [data-chat-composer-main-surface],
+    [data-slot="composer-host"],
+    [data-chat-composer-surface],
+    [data-thread-details-card]
+  ) {
+  border-radius: 14px;
+}
+html[data-theme-id="x3-studio"] [data-chat-composer-surface] {
+  background: color-mix(in srgb, #fff 9%, var(--app-theme-canvas));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 24px 60px -24px #000;
+}
+html[data-theme-id="x3-studio"] [data-slot="composer-context-strip"] {
+  width: auto;
+  margin-inline: 12px;
+  border-radius: 0 0 12px 12px;
+}
+html[data-theme-id="x3-studio"] [data-chat-composer-form] button[type="submit"] {
+  background: var(--app-theme-accent);
+  color: var(--app-theme-canvas);
+  opacity: 1;
+  box-shadow: 0 0 30px color-mix(in srgb, var(--app-theme-accent) 45%, transparent);
+}
+html[data-theme-id="x3-studio"] [data-thread-details-card] {
+  border-color: var(--scene-line);
+  background: color-mix(in srgb, var(--app-theme-canvas) 80%, transparent);
+}

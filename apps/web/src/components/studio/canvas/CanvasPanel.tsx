@@ -52,11 +52,12 @@ function Canvas({ place, ...props }: CanvasPanelProps & { place: string }) {
   const { environmentId, cwd, chat } = props;
   const [sounds] = useState(() => new SoundPlayer());
   const { library } = useStudioLibrary(environmentId, cwd);
-  const { media, reviews, revision } = library;
+  const { config, media, reviews, revision } = library;
   const actions = useAssetActions({
     environmentId,
     cwd,
     media,
+    scene: config.scene,
     reviews,
     chat,
     onDeleted: () => undefined,

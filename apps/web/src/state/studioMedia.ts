@@ -7,7 +7,7 @@ export interface StudioMedia {
   readonly previews: boolean;
 }
 
-type StudioMediaVariant = "file" | "preview" | "peaks";
+type StudioMediaVariant = "file" | "preview" | "peaks" | "scene" | "loop";
 
 /** Whole files are quick to read then, so even large ones can be drawn small. */
 export const isThisComputer = ({ base }: Pick<StudioMedia, "base">) =>

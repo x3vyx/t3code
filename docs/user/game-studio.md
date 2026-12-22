@@ -39,6 +39,15 @@ For anything it does not find, use **Add a command**. Godot runs from your `PATH
 - **Topics** takes you to anything the thread worked on. Files an agent only needed on the way are counted on the card instead of shown.
 - For ideas that belong to no thread, make a board from the menu at the top left. Agents can read boards and add to them.
 
+## See the project behind its chats
+
+With the **X3 Studio** theme, the best a project has made so far stands behind its chats, and the app takes its colors. It is chosen for you from finished pictures and calm moments of videos, never from screenshots or textures, and changes as the project does. Pictures about as good take turns, one a day. Until there is one, the project gets a light of its own.
+
+- **Scene**, at the bottom of the sidebar, passes to another picture or keeps the one you see. To use a file of your choice, open its menu in **Assets** and choose **Use behind the chats**.
+- What you approve is preferred, and what **Needs changes** is left out.
+- Videos play slowly and pictures drift, but only while you use the app. Turn **Motion** off in the same menu.
+- For a plain background, choose another theme in **Settings → Appearance**.
+
 ## Requirements
 
-Install [ffmpeg](https://ffmpeg.org) on the computer that runs the project. Without it, videos and sounds still play, but have no covers or waveforms, and formats a browser cannot draw, such as PSD and TIFF, are not shown.
+Install [ffmpeg](https://ffmpeg.org) on the computer that runs the project. Without it, videos and sounds still play, but have no covers or waveforms, formats a browser cannot draw, such as PSD and TIFF, are not shown, and chats have only light behind them.

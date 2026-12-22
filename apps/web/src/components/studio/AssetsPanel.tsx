@@ -1,6 +1,10 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { GameAssetEntry, GameAssetFolderSummary } from "@t3tools/contracts/gameStudio";
+import type {
+  GameAssetConfig,
+  GameAssetEntry,
+  GameAssetFolderSummary,
+} from "@t3tools/contracts/gameStudio";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 import { T, useGT } from "gt-react";
@@ -122,6 +126,7 @@ function AssetBrowser({ environmentId, cwd, threadRef, chat, onAddToCanvas }: As
     environmentId,
     cwd,
     media,
+    scene: config.scene,
     reviews,
     chat,
     onAddToCanvas,
@@ -199,8 +204,7 @@ function AssetBrowser({ environmentId, cwd, threadRef, chat, onAddToCanvas }: As
               view={view}
               revision={revision}
               scanning={scanning}
-              hiddenDirs={config.hiddenDirs ?? []}
-              importDir={config.importDir}
+              config={config}
               preferences={preferences}
               threadRef={threadRef}
               onChange={changeView}
@@ -298,8 +302,7 @@ function Browse({
   view,
   revision,
   scanning,
-  hiddenDirs,
-  importDir,
+  config,
   preferences,
   threadRef,
   onChange,
@@ -310,8 +313,7 @@ function Browse({
   view: AssetsView;
   revision: string | null;
   scanning: boolean;
-  hiddenDirs: ReadonlyArray<string>;
-  importDir: string | undefined;
+  config: GameAssetConfig;
   preferences: ReturnType<typeof readPreferences>;
   threadRef: ScopedThreadRef;
   onChange: (change: Partial<AssetsView>) => void;
@@ -418,8 +420,7 @@ function Browse({
               folder={folder}
               width={width}
               tileSize={preferences.tileSize}
-              hiddenDirs={hiddenDirs}
-              importDir={importDir}
+              config={config}
               onOpen={onOpen}
               onOpenFolder={() => onChange({ directory: folder.relativePath })}
             />
@@ -508,16 +509,14 @@ function FolderShelf({
   folder,
   width,
   tileSize,
-  hiddenDirs,
-  importDir,
+  config,
   onOpen,
   onOpenFolder,
 }: {
   folder: GameAssetFolderSummary;
   width: number;
   tileSize: ReturnType<typeof readPreferences>["tileSize"];
-  hiddenDirs: ReadonlyArray<string>;
-  importDir: string | undefined;
+  config: GameAssetConfig;
   onOpen: (asset: GameAssetEntry, source: AssetSource) => void;
   onOpenFolder: () => void;
 }) {
@@ -547,14 +546,7 @@ function FolderShelf({
       assets={assets}
       width={width}
       tileSize={tileSize}
-      actions={
-        <FolderMenu
-          relativePath={relativePath}
-          hidden={hidden === true}
-          hiddenDirs={hiddenDirs}
-          importDir={importDir}
-        />
-      }
+      actions={<FolderMenu relativePath={relativePath} hidden={hidden === true} config={config} />}
       onOpen={(asset) => onOpen(asset, { kind: "listing", listing, index: assets.indexOf(asset) })}
       onOpenAll={onOpenFolder}
     />
@@ -564,24 +556,23 @@ function FolderShelf({
 function FolderMenu({
   relativePath,
   hidden,
-  hiddenDirs,
-  importDir,
+  config,
 }: {
   relativePath: string;
   hidden: boolean;
-  hiddenDirs: ReadonlyArray<string>;
-  importDir: string | undefined;
+  config: GameAssetConfig;
 }) {
   const gt = useGT();
   const { environmentId, cwd } = useStudio();
   const files = useFileContextMenu(environmentId);
   const saveConfig = useAtomCommand(gameStudioEnvironment.saveAssetsConfig);
   const { revealLabel } = files.capabilities;
+  const { hiddenDirs = [] } = config;
   const configured = hiddenDirs.includes(relativePath);
   const save = (next: ReadonlyArray<string>) =>
     void saveConfig({
       environmentId,
-      input: { cwd, config: { hiddenDirs: next, ...(importDir ? { importDir } : {}) } },
+      input: { cwd, config: { ...config, hiddenDirs: next } },
     });
   if (!revealLabel && hidden && !configured) return null;
   return (

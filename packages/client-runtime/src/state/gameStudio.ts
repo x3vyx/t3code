@@ -132,6 +132,15 @@ export function createGameStudioEnvironmentAtoms<R, E>(
       staleTimeMs: Number.POSITIVE_INFINITY,
       idleTtlMs: 60_000,
     }),
+    scene: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:game-studio:scene",
+      tag: WS_METHODS.gameStudioSceneSubscribe,
+      idleTtlMs: 30_000,
+    }),
+    chooseScene: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:game-studio:scene:choose",
+      tag: WS_METHODS.gameStudioSceneChoose,
+    }),
     updateReview: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:game-studio:reviews:update",
       tag: WS_METHODS.gameStudioReviewsUpdate,

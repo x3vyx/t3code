@@ -25,6 +25,7 @@ const layer = Assets.layer.pipe(
         available: Effect.succeed(false),
         picture: () => Effect.succeed(null),
         peaks: () => Effect.succeed(null),
+        made: () => Effect.succeed(null),
       }),
       Layer.succeed(StudioMediaUrls)({
         issue: (root) => Effect.succeed({ relativeUrl: root, expiresAt: 2, renewAt: 1 }),

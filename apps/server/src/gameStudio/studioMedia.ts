@@ -20,6 +20,8 @@ import { drawSprite } from "./aseprite.ts";
 import { extensionOf, isSpriteFile, mediaTypeOf, servedTypeOf } from "./mediaKinds.ts";
 import * as MediaPreviews from "./MediaPreviews.ts";
 import { probeFile } from "./mediaProbe.ts";
+import { isCoverName } from "./sceneLook.ts";
+import * as SceneMedia from "./SceneMedia.ts";
 import { studioFailure, studioPaths } from "./studioPaths.ts";
 
 const ROUTE = "/api/studio-media";
@@ -121,7 +123,8 @@ function decodePath(encoded: string) {
 }
 
 /**
- * `/<token>/<file|preview|peaks>/<path>`: the file itself, a small picture, or its loudness.
+ * `/<token>/<file|preview|peaks|scene|loop>/<path>`: the file itself, a small picture, its
+ * loudness, a picture as large as a window, or one calm shot of a video that never ends.
  * The picture of a sprite file is its first frame, and `?frame=<index|all>` asks for another.
  */
 export const layerRoute = HttpRouter.add(
@@ -131,8 +134,9 @@ export const layerRoute = HttpRouter.add(
     const request = yield* HttpServerRequest.HttpServerRequest;
     const url = Option.getOrUndefined(requestUrl(request));
     const [, token, variant, encoded] =
-      /^([^/]+)\/(file|preview|peaks)\/(.+)$/u.exec(url?.pathname.slice(ROUTE.length + 1) ?? "") ??
-      [];
+      /^([^/]+)\/(file|preview|peaks|scene|loop)\/(.+)$/u.exec(
+        url?.pathname.slice(ROUTE.length + 1) ?? "",
+      ) ?? [];
     const relativePath = decodePath(encoded ?? "");
     if (!url || !token || !relativePath) return notFound;
     const claims = yield* (yield* StudioMediaUrls).claimsOf(token);
@@ -177,6 +181,28 @@ export const layerRoute = HttpRouter.add(
       size,
       modifiedMs: Math.floor(Option.getOrUndefined(info.mtime)?.getTime() ?? 0),
     };
+    const isLoop = variant === "loop";
+    if (isLoop || variant === "scene") {
+      const {
+        width,
+        height,
+        durationSeconds = 0,
+      } = yield* Effect.promise(() => probeFile(absolutePath, extension, size));
+      if ((kind !== "image" && kind !== "video") || !width || !height) return notFound;
+      const scenes = yield* SceneMedia.SceneMedia;
+      const isDesigned = isCoverName(relativePath);
+      const scene = { ...source, kind, width, height, durationSeconds, isDesigned };
+      const made = yield* isLoop ? scenes.loop(scene) : scenes.still(scene);
+      if (made === null) return notFound;
+      const response = yield* assetFileResponse(
+        { path: made, mimeType: isLoop ? "video/mp4" : "image/webp" },
+        request.method === "GET" ? request.headers.range : undefined,
+        request.headers["if-range"],
+        request.method === "HEAD" ? "HEAD" : "GET",
+        false,
+      );
+      return HttpServerResponse.setHeaders(response, MADE_HEADERS);
+    }
     if (variant !== "file" && !(size <= (OWN_PREVIEW.get(extension) ?? 0))) {
       const previews = yield* MediaPreviews.MediaPreviews;
       const made =
