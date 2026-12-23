@@ -12,6 +12,19 @@ const THEME_ROUTING = `- A user who asks by name to restyle T3 Code itself means
 const WIDGET_ROUTING = `- A widget for the user's own phone Home Screen: \`t3_widget_set\`, never widget code. Code only for a widget their project's app ships.
 `;
 
+export interface StudioIndex {
+  /** The programs and models on this computer. */
+  readonly tools: string;
+  /** The MCP servers that no chat loads. */
+  readonly servers: string;
+}
+let studioIndex: StudioIndex = { tools: "", servers: "" };
+/** What new chats are told is here, by name. The server keeps it current. */
+export const setStudioIndex = (index: StudioIndex) => {
+  studioIndex = index;
+  T3_CODE_ORCHESTRATION_INSTRUCTIONS = t3CodeOrchestrationInstructions();
+};
+
 export interface T3CodeOrchestrationOptions {
   readonly themeRouting?: boolean;
   readonly widgetRouting?: boolean;
@@ -55,7 +68,12 @@ ${widgetRouting ? WIDGET_ROUTING : ""}${themeRouting ? THEME_ROUTING : ""}- ${
   `### Visuals and preview
 
 - Answer data with a trend or comparison with a chart and show any visual asked for here: pass an HTML file or inline HTML to \`html_preview\`, then \`html_render\`. A screenshot file or text reply doesn't show it. Never start a server for it. Local images: absolute paths, unresized. Page tools write only on user request. Never use them to show results. An image to post, send or use elsewhere: a \`.png\` file path, never \`html_render\`.
-- Never use \`preview_*\` unasked to verify or show your own edit. Use them when the current request asks for browser work, including recording edits, or names a page or tab. Don't repeat preview calls from an earlier turn. Public pages: web fetch or search unless browser work was asked; then preview tools only, no web fetch. Close a tab you opened before you reply, unless the user asked for it or uses it.`,
+- Never use \`preview_*\` unasked to verify or show your own edit. Use them when the current request asks for browser work, including recording edits, or names a page or tab. Don't repeat preview calls from an earlier turn. Public pages: web fetch or search unless browser work was asked; then preview tools only, no web fetch. Close a tab you opened before you reply, unless the user asked for it or uses it.
+- Before you make or edit images, video, sound, 3D or a game, say which tool is best for it, or judge a link to one: \`studio_guide\` with the job. It has what this computer already has, the best one for each job, what worked before and links already judged. Use the best one, not the quickest to set up. Get something new only when none fits. For the next agent, keep how you got one to work (\`studio_save_method\`), which is best after you compared them (\`studio_save_best\`), and what you think of a link (\`studio_save_find\`).${studioIndex.tools && ` On this computer: ${studioIndex.tools}.`}${
+    studioIndex.servers &&
+    `
+- The user also has these MCP servers. Their tools are not in your list, and they start when you use them: ${studioIndex.servers}. When a request may need one, call \`studio_guide\` with the job before you look elsewhere. It finds the tool, and \`studio_mcp_call\` runs it.`
+  }`,
 ];
 
 export const t3CodeOrchestrationInstructions = (options: T3CodeOrchestrationOptions = {}) => `
@@ -63,7 +81,7 @@ export const t3CodeOrchestrationInstructions = (options: T3CodeOrchestrationOpti
 ${t3CodeOrchestrationSections(true, options).join("\n\n")}
 `;
 
-export const T3_CODE_ORCHESTRATION_INSTRUCTIONS = t3CodeOrchestrationInstructions();
+export let T3_CODE_ORCHESTRATION_INSTRUCTIONS = t3CodeOrchestrationInstructions();
 
 export const T3_CODE_BROWSER_TOOL_INSTRUCTIONS = `
 

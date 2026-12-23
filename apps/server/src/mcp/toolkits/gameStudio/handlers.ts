@@ -1,15 +1,19 @@
 import type { GameCanvasOp, GameStudioError } from "@t3tools/contracts/gameStudio";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import * as GameAssetsService from "../../../gameStudio/GameAssetsService.ts";
 import * as GameCanvasService from "../../../gameStudio/GameCanvasService.ts";
 import * as GamePlayService from "../../../gameStudio/GamePlayService.ts";
+import { describeGuide } from "../../../gameStudio/tools/agentGuide.ts";
+import * as StudioTools from "../../../gameStudio/tools/StudioTools.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { readCaller } from "../../threadAccess.ts";
 import { unavailable } from "../../threadAccess.ts";
 import { GameStudioToolkit } from "./tools.ts";
 
@@ -76,6 +80,63 @@ const playReport = Effect.fn("GameStudioMcp.playReport")(function* (cwd: string)
 });
 
 const handlers = {
+  studio_guide: McpToolAccess.reads((input) =>
+    Effect.gen(function* () {
+      const studio = yield* StudioTools.StudioTools;
+      const now = yield* Clock.currentTimeMillis;
+      return describeGuide(yield* studio.guide(input), input.need, now);
+    }),
+  ),
+  studio_mcp_call: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const { limits } = yield* readCaller();
+        // An agent asks the user about each call to a server its chat loads. Nobody would ask here.
+        if (limits.runtimeMode !== "full-access") {
+          return yield* new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message:
+              "Only a chat with full access can use a server that starts when needed. The user can give this one full access, or set the server to load in every chat in Tools.",
+          });
+        }
+        const studio = yield* StudioTools.StudioTools;
+        return yield* studio
+          .callServer({
+            server: input.server,
+            tool: input.tool,
+            arguments: input.arguments ?? {},
+            cwd: yield* resolveWorkspaceCwd(input.cwd),
+            onlyReads: limits.interactionMode === "plan",
+          })
+          .pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: { refused: "use this environment's MCP servers" } },
+  ),
+  studio_save_method: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const cwd = yield* resolveWorkspaceCwd(input.cwd);
+        const studio = yield* StudioTools.StudioTools;
+        return yield* studio.saveMethod({ ...input, cwd }).pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+  studio_save_best: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const studio = yield* StudioTools.StudioTools;
+        return yield* studio.saveBest(input).pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+  studio_save_find: McpToolAccess.writes(
+    (input) =>
+      Effect.gen(function* () {
+        const studio = yield* StudioTools.StudioTools;
+        return yield* studio.saveFind(input).pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
   studio_canvas_list: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const cwd = yield* resolveWorkspaceCwd(input.cwd);

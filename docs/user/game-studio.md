@@ -1,8 +1,8 @@
 # Game Studio
 
-See the images, videos, sounds, and 3D models your agents make as soon as they are made, say what to change on the file itself, follow how each version came about, and run your games and pages without leaving the thread.
+See the images, videos, sounds, and 3D models your agents make as soon as they are made, say what to change on the file itself, follow how each version came about, run your games and pages, and keep track of the tools that make them, without leaving the thread.
 
-Open **Assets**, **Games**, or **Canvas** from the buttons at the top of a project thread, or from the command palette. They open wide, and the width you drag them to is kept for every thread.
+Open **Assets**, **Games**, **Canvas**, or **Tools** from the buttons at the top of a project thread, or from the command palette. They open wide, and the width you drag them to is kept for every thread.
 
 ## Find what was made
 
@@ -38,6 +38,21 @@ For anything it does not find, use **Add a command**. Godot runs from your `PATH
 - Add notes, pictures, videos, and sounds beside a request, and connect them. **Send to chat** on a note also mentions the files it is connected to.
 - **Topics** takes you to anything the thread worked on. Files an agent only needed on the way are counted on the card instead of shown.
 - For ideas that belong to no thread, make a board from the menu at the top left. Agents can read boards and add to them.
+
+## Know your tools
+
+**Tools** lists the programs, downloaded AI models, and MCP servers on the computer that runs your projects, with the scripts that already use them. Agents in every project look there before they make something, recommend a tool, or download one. It is found for you. For a website, or a program that is missing, use **+ → Add one I have**.
+
+- **Best for each job** says which one agents use, such as for voices or for upscaling. Choose it yourself, or leave it on the best one here. **Find the best now** has an agent compare the newest open models. If something does the job better, you see it there and decide whether to get it.
+- Paste a link to a post or a repository in the search box to ask whether it is worth adding. The answer stays in **Links you checked**, and **Try it** shows what it makes next to what you use now.
+- When a thread got something to work, choose **Save what worked**. It is kept with the tool, and the next agent starts from there.
+- Write a note on a tool to say how you want it used, or turn it off for agents.
+
+### Add MCP servers without filling up your threads
+
+An MCP server that loads in every thread takes up part of what the agent can keep in mind, used or not. One that loads **Only when needed** takes up none of it: agents know its name, look up the tool they need, and T3 Code starts it then. Servers you add from **Tools** begin that way, and you can change each one in the list.
+
+Agents need **Full access** to use a server that starts when needed, since you are not asked about each call.
 
 ## See the project behind its chats
 

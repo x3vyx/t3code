@@ -459,6 +459,7 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
     case "assets":
     case "canvas":
     case "game-server":
+    case "studio-tools":
       return (
         <StudioSurface
           kind={surface.kind}

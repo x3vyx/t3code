@@ -27,6 +27,7 @@ const RIGHT_PANEL_KINDS = [
   "assets",
   "canvas",
   "game-server",
+  "studio-tools",
   "preview",
   "device",
   "terminal",
@@ -65,6 +66,7 @@ export type RightPanelSurface =
     }
   | { id: "diff"; kind: "diff" }
   | { id: "assets" | "canvas" | "game-server"; kind: "assets" | "canvas" | "game-server" }
+  | { id: "studio-tools"; kind: "studio-tools" }
   | {
       id: "files";
       kind: "files";
@@ -365,6 +367,8 @@ const singletonSurface = (
     case "assets":
     case "canvas":
     case "game-server":
+      return { id: kind, kind };
+    case "studio-tools":
       return { id: kind, kind };
     case "pull-requests":
       return { id: "pull-requests", kind };

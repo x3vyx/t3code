@@ -16,7 +16,6 @@ import {
   type GameStudioPlaySubscribeInput,
 } from "@t3tools/contracts/gameStudio";
 import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
-import { stripAppImageRuntimeEnv } from "@t3tools/shared/appImageRuntimeEnv";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import * as Clock from "effect/Clock";
@@ -44,6 +43,7 @@ import { projectConfig } from "./GameStudioProjectConfig.ts";
 import * as Godot from "./godot.ts";
 import { host, listen, reach } from "./playServer.ts";
 import { findPlayTargets, type PlayLaunch, type PlayTarget } from "./playTargets.ts";
+import { programEnvironment } from "./programEnvironment.ts";
 import { studioFailure, studioPaths } from "./studioPaths.ts";
 import { StudioMediaUrls } from "./studioMedia.ts";
 
@@ -59,20 +59,6 @@ const LAST_WORDS = "500 millis";
 /** How long a server that answers may take to print the address it wants to be opened at. */
 const ADDRESS_GRACE_MS = 800;
 const IMPORT_TIMEOUT = "15 minutes";
-
-/**
- * What the server got for itself. A game built on Electron would quit at once with the first, and
- * T3 Code's own dev script would open the user's real data with the second.
- */
-const SERVER_VARIABLE = /^(?:ELECTRON_RUN_AS_NODE$|T3CODE_|VITE_|PORT$)/iu;
-
-const gameEnvironment = Effect.map(HostProcess.Environment, (environment) =>
-  Object.fromEntries(
-    Object.entries(stripAppImageRuntimeEnv(environment)).filter(
-      ([name, value]) => value !== undefined && !SERVER_VARIABLE.test(name),
-    ),
-  ),
-);
 
 const decodeConfig = Schema.decodeUnknownEffect(GamePlayConfigSchema);
 
@@ -421,7 +407,7 @@ const make = Effect.gen(function* () {
       cwd: launch.directory,
       extendEnv: false,
       // Python holds its output back, and writes it in the system's encoding, unless it is told.
-      env: { ...(yield* gameEnvironment), PYTHONUNBUFFERED: "1", PYTHONIOENCODING: "utf-8" },
+      env: { ...(yield* programEnvironment), PYTHONUNBUFFERED: "1", PYTHONIOENCODING: "utf-8" },
       detached: !windows,
       windowsHide: true,
       forceKillAfter: "1 second",
@@ -482,7 +468,7 @@ const make = Effect.gen(function* () {
     return ChildProcess.make(spawn.command, spawn.args, {
       cwd: directory,
       extendEnv: false,
-      env: yield* gameEnvironment,
+      env: yield* programEnvironment,
       detached: !windows,
       // Hiding hides the game's window as well, except behind a script that starts it.
       windowsHide: spawn.shell || args.includes("--headless"),

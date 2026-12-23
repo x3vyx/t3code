@@ -21,6 +21,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ServerConfig from "../config.ts";
+import { windowsProgramIcon } from "../gameStudio/tools/programIcon.ts";
 
 const ICON_SIZE = 128;
 const COMMAND_TIMEOUT = "5 seconds";
@@ -143,6 +144,9 @@ const resolveNativeAppIconUncached = Effect.fn("NativeAppIconResolver.resolveUnc
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const config = yield* ServerConfig.ServerConfig;
+  if ((yield* HostProcess.Platform) === "win32") {
+    return yield* windowsProgramIcon(app, config.providerStatusCacheDir);
+  }
   const appPath = yield* resolveApplicationPath(app);
   if (!appPath) return null;
 
@@ -249,7 +253,7 @@ export const make = Effect.gen(function* () {
     app: NativeAppIconReference,
   ) {
     if (
-      hostPlatform !== "darwin" ||
+      (hostPlatform !== "darwin" && !(hostPlatform === "win32" && app._tag === "app-path")) ||
       (app._tag === "display-name" && containsControlCharacter(app.displayName))
     ) {
       return null;

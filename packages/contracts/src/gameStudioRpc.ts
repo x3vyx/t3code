@@ -5,6 +5,7 @@ import {
   AuthFilesystemReadScope,
   AuthFilesystemWriteScope,
   AuthOrchestrationReadScope,
+  AuthProvidersManageScope,
   AuthTerminalOperateScope,
   AuthTerminalReadScope,
   EnvironmentAuthorizationError,
@@ -55,6 +56,14 @@ import {
   GameStudioStorySubscribeInput,
   GameStoryEvent,
 } from "./gameStudio.ts";
+import {
+  GameStudioToolsSignInInput,
+  GameStudioToolsSignInResult,
+  GameStudioToolsSubscribeInput,
+  GameStudioToolsUpdateInput,
+  GameStudioToolsUpdateResult,
+  StudioTools,
+} from "./studioTools.ts";
 
 export const GAME_STUDIO_WS_METHODS = {
   gameStudioAssetsList: "gameStudio.assets.list",
@@ -80,6 +89,9 @@ export const GAME_STUDIO_WS_METHODS = {
   gameStudioPlayStop: "gameStudio.play.stop",
   gameStudioPlaySaveConfig: "gameStudio.play.saveConfig",
   gameStudioPlaySubscribe: "gameStudio.play.subscribe",
+  gameStudioToolsSubscribe: "gameStudio.tools.subscribe",
+  gameStudioToolsUpdate: "gameStudio.tools.update",
+  gameStudioToolsSignIn: "gameStudio.tools.signIn",
 } as const;
 
 const M = GAME_STUDIO_WS_METHODS;
@@ -100,6 +112,8 @@ export const GAME_STUDIO_GUARDED_RPC_SCOPES = {
   [M.gameStudioPlayStart]: AuthTerminalOperateScope,
   [M.gameStudioPlayStop]: AuthTerminalOperateScope,
   [M.gameStudioPlaySaveConfig]: AuthTerminalOperateScope,
+  [M.gameStudioToolsUpdate]: AuthFilesystemWriteScope,
+  [M.gameStudioToolsSignIn]: AuthProvidersManageScope,
 } as const;
 
 export const GAME_STUDIO_READ_RPC_SCOPES = {
@@ -114,6 +128,7 @@ export const GAME_STUDIO_READ_RPC_SCOPES = {
   [M.gameStudioStorySubscribe]: AuthOrchestrationReadScope,
   [M.gameStudioPlayList]: AuthFilesystemReadScope,
   [M.gameStudioPlaySubscribe]: AuthTerminalReadScope,
+  [M.gameStudioToolsSubscribe]: AuthFilesystemReadScope,
 } as const;
 
 const error = Schema.Union([GameStudioError, EnvironmentAuthorizationError]);
@@ -238,5 +253,21 @@ export const GAME_STUDIO_RPCS = [
     success: GamePlayEvent,
     error,
     stream: true,
+  }),
+  Rpc.make(M.gameStudioToolsSubscribe, {
+    payload: GameStudioToolsSubscribeInput,
+    success: StudioTools,
+    error,
+    stream: true,
+  }),
+  Rpc.make(M.gameStudioToolsUpdate, {
+    payload: GameStudioToolsUpdateInput,
+    success: GameStudioToolsUpdateResult,
+    error,
+  }),
+  Rpc.make(M.gameStudioToolsSignIn, {
+    payload: GameStudioToolsSignInInput,
+    success: GameStudioToolsSignInResult,
+    error,
   }),
 ] as const;

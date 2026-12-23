@@ -224,5 +224,19 @@ export function createGameStudioEnvironmentAtoms<R, E>(
       label: "environment-data:game-studio:play:save-config",
       tag: WS_METHODS.gameStudioPlaySaveConfig,
     }),
+
+    tools: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:game-studio:tools",
+      tag: WS_METHODS.gameStudioToolsSubscribe,
+      idleTtlMs: 60_000,
+    }),
+    updateTools: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:game-studio:tools:update",
+      tag: WS_METHODS.gameStudioToolsUpdate,
+    }),
+    signInToServer: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:game-studio:tools:sign-in",
+      tag: WS_METHODS.gameStudioToolsSignIn,
+    }),
   };
 }

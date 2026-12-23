@@ -1,3 +1,5 @@
+import { STUDIO_TOOL_DEFINITIONS } from "./studioToolPresentation.ts";
+
 export type T3McpToolLogo = "t3-code";
 
 export interface T3McpToolPresentation {
@@ -97,7 +99,8 @@ export type T3McpToolSummaryAction =
   | "html-render"
   | "send-to-user"
   | "feedback"
-  | "tool-search";
+  | "tool-search"
+  | "studio";
 
 export interface T3McpToolDefinition {
   readonly displayName: string;
@@ -137,6 +140,7 @@ const PULL_REQUEST_SEARCH = tool(
 );
 
 const T3_MCP_TOOL_DEFINITIONS = {
+  ...STUDIO_TOOL_DEFINITIONS,
   link_pull_request: tool(
     ["Link", "Linking", "Linked", "a pull request"],
     "link-pr",

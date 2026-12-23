@@ -1,9 +1,12 @@
 import { msg } from "gt-react";
-import { Gamepad2, Images, Waypoints } from "lucide-react";
+import { Gamepad2, Images, Waypoints, Wrench } from "lucide-react";
 
 import type { RightPanelKind } from "~/rightPanelStore";
 
-export type StudioSurfaceKind = Extract<RightPanelKind, "assets" | "game-server" | "canvas">;
+export type StudioSurfaceKind = Extract<
+  RightPanelKind,
+  "assets" | "game-server" | "canvas" | "studio-tools"
+>;
 
 /** The Studio's tabs of the right panel. */
 export const STUDIO_SURFACES = {
@@ -25,12 +28,21 @@ export const STUDIO_SURFACES = {
     icon: Waypoints,
     shortcut: "C",
   },
+  "studio-tools": {
+    // oxlint-disable t3code/no-untranslated-copy -- fork-only copy stays out of the translation files
+    label: "Tools",
+    description: "See the programs and AI models your agents can use on this computer.",
+    // oxlint-enable t3code/no-untranslated-copy
+    icon: Wrench,
+    shortcut: "O",
+  },
 } as const;
 
 const KINDS = [
   "assets",
   "game-server",
   "canvas",
+  "studio-tools",
 ] as const satisfies ReadonlyArray<StudioSurfaceKind>;
 
 /** Entries for the panel's "add a tab" menus. Nothing without a project folder to look in. */

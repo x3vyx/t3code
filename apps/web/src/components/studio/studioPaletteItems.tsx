@@ -41,6 +41,12 @@ const ROWS = [
       "studio",
     ],
   },
+  {
+    kind: "studio-tools",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork-only copy stays out of the translation files
+    title: "Show tools",
+    searchTerms: ["tools", "programs", "software", "ai models", "blender", "mcp", "studio"],
+  },
 ] as const;
 
 /** The Studio's panels, for the chat on screen. */

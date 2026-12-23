@@ -19,6 +19,16 @@ import {
   GameStudioReviewUpdateResult,
 } from "@t3tools/contracts/gameStudio";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import {
+  StudioComputer,
+  StudioFind,
+  StudioJob,
+  StudioJobCheck,
+  StudioJobId,
+  StudioToolGroup,
+  StudioToolId,
+  StudioToolMethod,
+} from "@t3tools/contracts/studioTools";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -26,6 +36,7 @@ import * as Toolkit from "effect/ai/Toolkit";
 import * as GameAssetsService from "../../../gameStudio/GameAssetsService.ts";
 import * as GameCanvasService from "../../../gameStudio/GameCanvasService.ts";
 import * as GamePlayService from "../../../gameStudio/GamePlayService.ts";
+import * as StudioTools from "../../../gameStudio/tools/StudioTools.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -46,8 +57,208 @@ const shared = {
     GameCanvasService.GameCanvasService,
     GameAssetsService.GameAssetsService,
     GamePlayService.GamePlayService,
+    StudioTools.StudioTools,
   ],
 };
+
+const Worked = Schema.Struct({
+  how: Schema.String,
+  path: Schema.optionalKey(Schema.String),
+  project: Schema.optionalKey(Schema.String),
+  savedAt: Schema.String,
+});
+
+const StudioGuideTool = Tool.make("studio_guide", {
+  ...shared,
+  description:
+    "See what this computer has for making images, video, sound, 3D and games, and which one is best for the job. Call it before you make something, recommend a tool, judge a link to one, or install or download anything. `jobs` says which one to `use`: the best, not the quickest to set up. Follow the `next` of the job you have. `tools` has where each one is, how it worked before (`worked`), scripts that use it, and the user's `note`, which you follow. `finds` are tools on the web that someone already judged. `servers` are MCP servers no chat loads: run their tools with studio_mcp_call, and ask again with a tool's name for `parameters` it came without. Never use one in `turnedOff`.",
+  parameters: Schema.Struct({
+    need: Schema.optionalKey(
+      TrimmedNonEmptyString.check(Schema.isMaxLength(200)).annotate({
+        description:
+          "The job in a few English words, such as 'remove video background', 'text to speech' or 'search notion', and the link if the user sent one. Omit it for a short list of everything.",
+      }),
+    ),
+  }),
+  success: Schema.Struct({
+    computer: StudioComputer,
+    /** The ones that `need` can be. */
+    jobs: Schema.Array(
+      Schema.Struct({
+        id: StudioJobId,
+        name: Schema.String,
+        does: Schema.optionalKey(Schema.String),
+        use: Schema.optionalKey(Schema.String),
+        chosenByUser: Schema.optionalKey(Schema.Literal(true)),
+        why: Schema.optionalKey(Schema.String),
+        checkedAt: Schema.optionalKey(Schema.String),
+        next: Schema.optionalKey(Schema.String),
+      }),
+    ),
+    finds: Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        does: Schema.String,
+        verdict: StudioFind.fields.verdict,
+        why: Schema.String,
+        url: Schema.optionalKey(Schema.String),
+        needsCloud: Schema.optionalKey(Schema.Boolean),
+        foundAt: Schema.String,
+      }),
+    ),
+    tools: Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        name: Schema.String,
+        does: Schema.String,
+        version: Schema.optionalKey(Schema.String),
+        command: Schema.optionalKey(Schema.String),
+        note: Schema.optionalKey(Schema.String),
+        needsModel: Schema.optionalKey(Schema.Literal(true)),
+        places: Schema.Array(
+          Schema.Struct({
+            path: Schema.String,
+            files: Schema.optionalKey(Schema.Array(Schema.String)),
+          }),
+        ),
+        worked: Schema.Array(Worked),
+        scripts: Schema.Array(Schema.String),
+      }),
+    ),
+    servers: Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        tools: Schema.Array(
+          Schema.Struct({
+            name: Schema.String,
+            does: Schema.String,
+            parameters: Schema.optionalKey(Schema.Unknown),
+          }),
+        ),
+        note: Schema.optionalKey(Schema.String),
+        worked: Schema.optionalKey(Schema.Array(Worked)),
+        others: Schema.optionalKey(Schema.Array(Schema.String)),
+        problem: Schema.optionalKey(Schema.String),
+      }),
+    ),
+    /** The rest that is here, by name. */
+    others: Schema.Array(Schema.String),
+    moreOthers: Schema.optionalKey(Schema.Number),
+    turnedOff: Schema.Array(Schema.String),
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
+const StudioMcpCallTool = Tool.make("studio_mcp_call", {
+  ...shared,
+  description:
+    "Run a tool of an MCP server that no chat loads. studio_guide finds the tool and its parameters. The server starts by itself. Pictures, other files and very long text come back as paths in `files`.",
+  parameters: Schema.Struct({
+    server: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+    tool: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+    arguments: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+    cwd: OptionalCwd,
+  }),
+  success: Schema.Struct({
+    text: Schema.optionalKey(Schema.String),
+    files: Schema.optionalKey(Schema.Array(Schema.String)),
+  }),
+})
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.OpenWorld, true);
+
+const StudioSaveMethodTool = Tool.make("studio_save_method", {
+  ...shared,
+  description:
+    "Save how you got a program, AI model or service to work, so nobody has to work it out again. Do it after you install or download one, and when you find what gives a good result. A new one is added to the user's Tools.",
+  parameters: Schema.Struct({
+    tool: StudioToolId.annotate({
+      description: "Its id or name in studio_guide, or the name of a new one.",
+    }),
+    how: StudioToolMethod.fields.how.annotate({
+      description: "The exact command or steps, the settings that worked, and what to avoid.",
+    }),
+    path: Schema.optionalKey(
+      GameStudioPath.annotate({ description: "The script that does it, or where a new one is." }),
+    ),
+    does: Schema.optionalKey(
+      TrimmedNonEmptyString.check(Schema.isMaxLength(200)).annotate({
+        description: "Only for a new one: what it does, in a few words.",
+      }),
+    ),
+    group: Schema.optionalKey(StudioToolGroup),
+    cwd: OptionalCwd,
+  }),
+  success: Schema.Struct({ toolId: Schema.String, name: Schema.String }),
+}).annotate(Tool.Destructive, false);
+
+const newFind = {
+  name: StudioFind.fields.name,
+  does: StudioFind.fields.does.annotate({ description: "What it does, in a few words." }),
+  url: StudioFind.fields.url,
+  needsCloud: Schema.optionalKey(
+    Schema.Boolean.annotate({ description: "It is too heavy for this computer." }),
+  ),
+};
+
+const StudioSaveBestTool = Tool.make("studio_save_best", {
+  ...shared,
+  description:
+    "Save which tool is the best for a job, so every chat uses it and the user sees it in Tools. Do it after you compared on the web what is best now, never from memory. The user's own choice stays: put one you think is better in `better`.",
+  parameters: Schema.Struct({
+    job: StudioJob.fields.name.annotate({
+      description: "Its id in studio_guide, or a new one in a few words, such as 'Lip sync'.",
+    }),
+    tool: Schema.optionalKey(
+      StudioToolId.annotate({ description: "The best one that is already here: its id or name." }),
+    ),
+    why: Schema.optionalKey(
+      StudioFind.fields.why.annotate({
+        description: "For the user, in a line or two: which of its models is best, and why.",
+      }),
+    ),
+    better: Schema.optionalKey(
+      Schema.Struct({
+        ...newFind,
+        why: StudioFind.fields.why.annotate({ description: "For the user, in a line or two." }),
+      }).annotate({
+        description:
+          "One that is not here yet and does the job better. Ask the user before you get it.",
+      }),
+    ),
+    sources: Schema.optionalKey(
+      StudioJobCheck.fields.sources.annotate({ description: "The pages that say so." }),
+    ),
+  }),
+  success: Schema.Struct({
+    job: Schema.String,
+    best: Schema.optionalKey(Schema.String),
+    chosenByUser: Schema.optionalKey(Schema.String),
+  }),
+}).annotate(Tool.Destructive, false);
+
+const StudioSaveFindTool = Tool.make("studio_save_find", {
+  ...shared,
+  description:
+    "Save what you think of a tool on the web that is not here, such as a repository or a post the user sent. First read it, compare it with what studio_guide lists for the same job, and check that it is safe to run. The user sees your verdict in Tools, and nobody has to look at it again.",
+  parameters: Schema.Struct({
+    ...newFind,
+    verdict: StudioFind.fields.verdict.annotate({
+      description:
+        "add: worth having. have-better: something here already does it better. skip: not worth it.",
+    }),
+    why: StudioFind.fields.why.annotate({
+      description: "For the user, in a line or two. With have-better, name the one here.",
+    }),
+    job: Schema.optionalKey(
+      StudioJobId.annotate({
+        description: "The job it does better than what is here: its id in studio_guide.",
+      }),
+    ),
+  }),
+  success: Schema.Struct({ findId: Schema.String }),
+}).annotate(Tool.Destructive, false);
 
 const StudioCanvasListTool = Tool.make("studio_canvas_list", {
   ...shared,
@@ -215,6 +426,11 @@ const StudioPlayStopTool = Tool.make("studio_play_stop", {
 }).annotate(Tool.Destructive, true);
 
 export const GameStudioToolkit = Toolkit.make(
+  StudioGuideTool,
+  StudioMcpCallTool,
+  StudioSaveMethodTool,
+  StudioSaveBestTool,
+  StudioSaveFindTool,
   StudioCanvasListTool,
   StudioCanvasReadTool,
   StudioCanvasEditTool,

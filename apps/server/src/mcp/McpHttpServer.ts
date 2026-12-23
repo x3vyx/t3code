@@ -1727,7 +1727,10 @@ export const layerPullRequestsToolkit = servedToolkitRegistration(
 
 const layerIssuesToolkit = servedToolkitRegistration(IssuesToolkit, IssuesHandlers.layer);
 
-const layerGameStudioToolkit = toolkitRegistration(GameStudioToolkit, GameStudioHandlers.layer);
+const layerGameStudioToolkit = servedToolkitRegistration(
+  GameStudioToolkit,
+  GameStudioHandlers.layer,
+);
 
 const layerDeviceStandardToolkitRegistration = servedToolkitRegistration(
   DeviceStandardToolkit,

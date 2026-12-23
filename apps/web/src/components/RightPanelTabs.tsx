@@ -678,6 +678,7 @@ function surfaceTitle(
     case "assets":
     case "canvas":
     case "game-server":
+    case "studio-tools":
       return resolve(STUDIO_SURFACES[surface.kind].label);
     case "file":
       return surface.relativePath.slice(
@@ -778,6 +779,7 @@ function SurfaceIcon({
     case "assets":
     case "canvas":
     case "game-server":
+    case "studio-tools":
       return <StudioSurfaceIcon kind={surface.kind} />;
     case "file":
       return (

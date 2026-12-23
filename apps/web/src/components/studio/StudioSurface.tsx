@@ -28,6 +28,7 @@ const PlayPanel = lazyPanel(async () => ({ default: (await import("./PlayPanel")
 const CanvasPanel = lazyPanel(async () => ({
   default: (await import("./canvas/CanvasPanel")).CanvasPanel,
 }));
+const ToolsPanel = lazyPanel(async () => ({ default: (await import("./ToolsPanel")).ToolsPanel }));
 
 /** What the Studio's tabs of the right panel show. */
 export function StudioSurface({
@@ -52,7 +53,7 @@ export function StudioSurface({
   const view = useOwnerWindow();
   const { project, folder } = useStudioProject(threadRef);
   if (!cwd) return null;
-  if (project && !folder) return <NothingYet />;
+  if (project && !folder && kind !== "studio-tools") return <NothingYet />;
   const { onInsertText, onAttachFile } = chat;
   const visibleChat: StudioChat = {
     onInsertText:
@@ -85,6 +86,8 @@ export function StudioSurface({
           />
         ) : kind === "game-server" ? (
           <PlayPanel {...panel} workspaceRevision={workspaceRevision} />
+        ) : kind === "studio-tools" ? (
+          <ToolsPanel {...panel} />
         ) : (
           <CanvasPanel
             {...panel}

@@ -2,6 +2,8 @@ import { mSource, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 import type { T3McpToolSummaryAction } from "@t3tools/shared/t3McpToolPresentation";
 
+import { studioToolLabel, summarizeStudioCalls } from "./studioToolSummary.ts";
+
 export interface T3ToolSummaryCall {
   readonly input: unknown;
   readonly output: unknown;
@@ -76,6 +78,9 @@ export function t3ToolOutcomeLabel(
   call: T3ToolSummaryCall,
   resolve: M = mSource,
 ): string | undefined {
+  if (action === "studio") {
+    return studioToolLabel(readInput(call.input), readResult(call.output).data);
+  }
   if (
     action !== "create-pr" &&
     action !== "merge-pr" &&
@@ -1183,6 +1188,9 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "studio":
+      label = summarizeStudioCalls(selected.length, done);
+      break;
     case "tool-search": {
       const count = selected.length;
       label = done

@@ -10,7 +10,7 @@ import {
 } from "~/rightPanelStore";
 import { STUDIO_SURFACES } from "./studioSurfaces";
 
-const SHOWN = ["assets", "game-server", "canvas"] as const;
+const SHOWN = ["assets", "game-server", "canvas", "studio-tools"] as const;
 
 /** The Studio's way in from any chat, whether or not the right panel is open. */
 export function StudioQuickActions({ threadRef }: { threadRef: ScopedThreadRef }) {
