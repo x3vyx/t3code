@@ -4279,6 +4279,7 @@ export default function ChatView(props: ChatViewProps) {
             }}
             store={chatCanvasStore}
             rightPanelOpen={rightPanelOpen}
+            centersInWindow={!embedded}
             threadRef={detailsCardThread}
             preview={canvasPreview}
             detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}

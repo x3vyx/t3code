@@ -164,6 +164,46 @@ describe("chat canvas model", () => {
     });
   });
 
+  it("keeps the chat in the middle of the window until something on the right needs the room", () => {
+    const resolve = (sidebar: number, panel: number, moving?: "sidebar" | "panel") => {
+      const width = 1920 - sidebar - panel;
+      const settled: ChatCanvasMeasurements = {
+        ...measurements(width),
+        windowPlace: { lead: sidebar - panel, leadPerPixel: moving === "sidebar" ? -1 : 1 },
+      };
+      const { layout, chatLaneInsetEnd } = resolveChatCanvasModel({
+        measurements: moving
+          ? { ...settled, transition: { from: resolveCardLaneAnchor(settled), endWidth: width } }
+          : settled,
+        detailsCardMeasurement: null,
+        threadRef,
+        preview: null,
+        detailsCardInlineOpen: false,
+      });
+      return { middle: sidebar + layout.chat.left + layout.chat.width / 2, chatLaneInsetEnd };
+    };
+    expect(resolve(0, 0).middle).toBe(960);
+    expect(resolve(256, 0).middle).toBe(960);
+    expect(resolve(256, 200).middle).toBe(960);
+    // A wide panel leaves the chat the middle of what remains.
+    expect(resolve(256, 700).middle).toBe(738);
+    // Where the middle of the window is too close to the sidebar, the chat keeps its padding.
+    expect(resolve(700, 0).middle).toBe(700 + 48 + 384);
+
+    // A frame late, a moving panel still gets the inset of its live width.
+    const live = (inset: string, width: number): number =>
+      new Function(
+        "max",
+        "clamp",
+        `return ${inset.replaceAll("100%", String(width)).replaceAll("px", "")}`,
+      )(Math.max, (low: number, value: number, high: number) =>
+        Math.max(low, Math.min(high, value)),
+      );
+    expect(live(resolve(256, 0, "sidebar").chatLaneInsetEnd, 1920 - 100)).toBe(100);
+    expect(live(resolve(256, 0, "panel").chatLaneInsetEnd, 1920 - 256 - 56)).toBe(200);
+    expect(live(resolve(256, 0, "panel").chatLaneInsetEnd, 1920 - 256 - 700)).toBe(0);
+  });
+
   it("keeps state identity when a measurement repeats", () => {
     const store = createChatCanvasStore();
     store.getState().setMeasurements(measurements(1400), false);

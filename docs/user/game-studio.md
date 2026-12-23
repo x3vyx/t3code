@@ -89,6 +89,7 @@ With the **X3 Studio** theme, the best a project has made so far stands behind i
 - What you approve is preferred, and what **Needs changes** is left out.
 - Videos play slowly and pictures drift, but only while you use the app. Turn **Motion** off in the same menu.
 - For a plain background, choose another theme in **Settings → Appearance**.
+- The chat stays in the middle of the window, and moves only when a panel on the right needs the room.
 
 **Pull requests** and **Issues** start hidden in the sidebar. If you work on GitHub, turn them on under **Settings → General → Navigation entries**.
 

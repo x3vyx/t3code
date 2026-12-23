@@ -102,6 +102,18 @@ html[data-theme-id="x3-studio"] [data-scene="backdrop"] {
   transform: none;
   animation-name: scene-tall;
 }
+/* It would not be seen behind an open panel, so it stands beside that, but never under the sidebar. */
+[data-scene="picture"][data-narrow] {
+  --scene-stand: clamp(
+    0px,
+    var(--scene-end),
+    100vw - var(--scene-sidebar) - var(--scene-ratio) * 100vh
+  );
+}
+[data-scene="picture"][data-narrow] > :is(img, video),
+[data-scene="picture"][data-narrow]::after {
+  right: var(--scene-stand);
+}
 [data-scene="picture"][data-narrow]::after {
   background:
     linear-gradient(
@@ -228,28 +240,39 @@ html[data-theme-id="x3-studio"] svg[data-stage-art] {
   display: none;
 }
 
-/* The chat gets darker toward the lane it is read in. */
+/* The chat gets darker toward the lane it is read in, from the header down. */
 html[data-theme-id="x3-studio"] main[data-slot="sidebar-inset"] [data-chat-column] {
-  --scene-lane: calc(var(--chat-content-max-width) / 2);
   --scene-lane-start: 86%;
   --scene-lane-end: 86%;
+  isolation: isolate;
+}
+html[data-theme-id="x3-studio"] main[data-slot="sidebar-inset"] [data-chat-canvas]::before {
+  --scene-lane: calc(var(--chat-content-max-width) / 2);
+  --scene-lane-middle: calc(
+    50% + (var(--chat-lane-inset-start, 0px) - var(--chat-lane-inset-end, 0px)) / 2
+  );
+  position: absolute;
+  inset: calc(-1 * var(--chat-header-height, 0px)) 0 0;
+  z-index: -1;
   background: linear-gradient(
     90deg,
-    transparent calc(50% - var(--scene-lane) - 9rem),
+    transparent calc(var(--scene-lane-middle) - var(--scene-lane) - 9rem),
     color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-lane-start) * 0.24), transparent)
-      calc(50% - var(--scene-lane) - 6rem),
+      calc(var(--scene-lane-middle) - var(--scene-lane) - 6rem),
     color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-lane-start) * 0.75), transparent)
-      calc(50% - var(--scene-lane) - 2.5rem),
+      calc(var(--scene-lane-middle) - var(--scene-lane) - 2.5rem),
     color-mix(in srgb, var(--app-theme-canvas) var(--scene-lane-start), transparent)
-      calc(50% - var(--scene-lane)),
+      calc(var(--scene-lane-middle) - var(--scene-lane)),
     color-mix(in srgb, var(--app-theme-canvas) var(--scene-lane-end), transparent)
-      calc(50% + var(--scene-lane)),
+      calc(var(--scene-lane-middle) + var(--scene-lane)),
     color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-lane-end) * 0.75), transparent)
-      calc(50% + var(--scene-lane) + 2.5rem),
+      calc(var(--scene-lane-middle) + var(--scene-lane) + 2.5rem),
     color-mix(in srgb, var(--app-theme-canvas) calc(var(--scene-lane-end) * 0.24), transparent)
-      calc(50% + var(--scene-lane) + 6rem),
-    transparent calc(50% + var(--scene-lane) + 9rem)
+      calc(var(--scene-lane-middle) + var(--scene-lane) + 6rem),
+    transparent calc(var(--scene-lane-middle) + var(--scene-lane) + 9rem)
   );
+  content: "";
+  pointer-events: none;
 }
 /* A new chat has little to read, and shows more of its project. */
 html[data-theme-id="x3-studio"]
@@ -271,8 +294,8 @@ html[data-theme-id="x3-studio"]
   [data-chat-column] {
   --scene-lane-end: 0%;
 }
-html[data-theme-id="x3-studio"] [data-right-panel-surface-content] [data-chat-column] {
-  background: none;
+html[data-theme-id="x3-studio"] main [data-right-panel-surface-content] [data-chat-canvas]::before {
+  content: none;
 }
 
 html[data-theme-id="x3-studio"] [data-sidebar-row] {

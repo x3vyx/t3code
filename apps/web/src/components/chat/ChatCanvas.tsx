@@ -9,6 +9,7 @@ import {
   type ChatCanvasMeasurements,
   type ChatCanvasStore,
 } from "./canvasStore";
+import { measureWindowPlace, publishWindowEnd } from "./windowPlace";
 import { selectThreadPanelOpen, useRightPanelStore } from "../../rightPanelStore";
 import { observeResize } from "../../lib/observeResize";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -61,12 +62,15 @@ export function ChatCanvas({
   composerOverlayElement,
   detailsCardTopInset = 0,
   rightPanelOpen,
+  centersInWindow = false,
   children,
   ...props
 }: Omit<ComponentProps<"div">, "className" | "style" | "ref"> & {
   store: ChatCanvasStore;
   /** Beside the canvas, so it decides which remembered width the first layout uses. */
   rightPanelOpen: boolean;
+  /** Keeps the chat in the middle of the window while that fits, whatever the sidebar takes. */
+  centersInWindow?: boolean;
   /** The thread whose details card sits on the canvas; other threads' measurements are stale. */
   threadRef: ScopedThreadRef | null;
   /** The thread's mini player while it renders on this canvas. */
@@ -129,6 +133,7 @@ export function ChatCanvas({
         }
       }
       const canvasBounds = element.getBoundingClientRect();
+      if (centersInWindow) publishWindowEnd(canvasBounds.right);
       const findBarBounds = findBar?.getBoundingClientRect();
       const styles = getComputedStyle(probe);
       store.getState().setMeasurements(
@@ -156,6 +161,7 @@ export function ChatCanvas({
           timelineGutter: timelineElement
             ? (timelineElement.offsetWidth - timelineElement.clientWidth) / 2
             : 0,
+          ...(centersInWindow && { windowPlace: measureWindowPlace(element, transitions) }),
         },
         rightPanelOpen,
       );
@@ -177,10 +183,18 @@ export function ChatCanvas({
       : null;
     return () => {
       disposed = true;
+      if (centersInWindow) publishWindowEnd(null);
       stopObserving();
       stopObservingComposer?.();
     };
-  }, [store, composerOverlayElement, timelineElement, detailsCardTopInset, rightPanelOpen]);
+  }, [
+    store,
+    composerOverlayElement,
+    timelineElement,
+    detailsCardTopInset,
+    rightPanelOpen,
+    centersInWindow,
+  ]);
   const detailsCardInlineOpen = useRightPanelStore((state) =>
     threadRef === null
       ? false

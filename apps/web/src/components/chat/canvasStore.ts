@@ -8,6 +8,7 @@ import {
   type ChatCanvasPreview,
 } from "./chatCanvasLayout";
 import { resolveThreadDetailsCardLayout } from "./threadDetailsCardLayout";
+import { liveWindowInset, windowInset, type WindowPlace } from "./windowPlace";
 
 interface CanvasEdges {
   readonly left: number;
@@ -42,6 +43,8 @@ export interface ChatCanvasMeasurements {
   readonly timelineGutter: number;
   /** The find bar's box in canvas coordinates while it is shown. */
   readonly findBar: CanvasEdges | null;
+  /** Set while the chat keeps to the middle of the window, and not of the canvas. */
+  readonly windowPlace?: WindowPlace;
 }
 
 interface ChatCanvasStoreState {
@@ -93,6 +96,8 @@ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements) 
   a.detailsCardWidth === b.detailsCardWidth &&
   a.composerHeight === b.composerHeight &&
   a.timelineGutter === b.timelineGutter &&
+  a.windowPlace?.lead === b.windowPlace?.lead &&
+  a.windowPlace?.leadPerPixel === b.windowPlace?.leadPerPixel &&
   sameEdges(a.findBar, b.findBar);
 
 /**
@@ -195,7 +200,7 @@ export function resolveChatCanvasModel({
             preferredDetailsCard.y + Math.min(measuredHeight ?? 0, preferredDetailsCard.height),
         }
       : null;
-  const resolveLayout = (card: typeof detailsCard) =>
+  const resolveLayout = (card: typeof detailsCard, inset = windowInset(measurements)) =>
     resolveChatCanvasLayout({
       container,
       preview,
@@ -206,16 +211,16 @@ export function resolveChatCanvasModel({
       composerHeight: measurements.composerHeight,
       detailsCard: card,
       findBar,
+      windowInset: inset,
     });
-  const { layout, chatLaneInsetEnd } = reserveWaitingCardLane(
-    resolveLayout(detailsCardInlineOpen ? detailsCard : null),
-    {
-      measurements,
-      preview,
-      cardWaitsForTransition:
-        detailsCardInlineOpen && threadRef !== null && preferredDetailsCard === null,
-    },
-  );
+  const shownCard = detailsCardInlineOpen ? detailsCard : null;
+  const { layout, chatLaneInsetEnd } = reserveWaitingCardLane(resolveLayout(shownCard), {
+    measurements,
+    preview,
+    cardInsetEnd: resolveLayout(shownCard, 0).chat.insetEnd,
+    cardWaitsForTransition:
+      detailsCardInlineOpen && threadRef !== null && preferredDetailsCard === null,
+  });
   // A closed card reports the presentation it would open in; otherwise opening it under a
   // dragged preview lands inline, flips to a closed popover, and the click does nothing.
   // Before it has measured, it is assumed to fill its column.
@@ -256,6 +261,7 @@ function layoutBesideCard(
   measurements: ChatCanvasMeasurements,
   width: number,
   cardReserve: number,
+  inset = 0,
 ) {
   return resolveChatCanvasLayout({
     container: { width, height: measurements.height },
@@ -269,6 +275,7 @@ function layoutBesideCard(
       right: width - cardReserve + measurements.detailsCardWidth,
       bottom: 0,
     },
+    windowInset: inset,
   });
 }
 
@@ -312,7 +319,7 @@ function waitingCardLane(measurements: ChatCanvasMeasurements) {
     Math.max(min, anchor.cardReserve + (width - anchor.width) * slope),
   );
   const maxChatLeft = Math.max(from.chatLeft, to.chatLeft);
-  const layout = layoutBesideCard(measurements, width, cardReserve);
+  const layout = layoutBesideCard(measurements, width, cardReserve, windowInset(measurements));
   return {
     layout,
     cardReserve,
@@ -340,15 +347,22 @@ function reserveWaitingCardLane(
   {
     measurements,
     preview,
+    cardInsetEnd,
     cardWaitsForTransition,
   }: {
     measurements: ChatCanvasMeasurements;
     preview: ChatCanvasPreview | null;
+    /** The inset that keeps the chat clear of the card alone, wherever the window's middle is. */
+    cardInsetEnd: number;
     cardWaitsForTransition: boolean;
   },
 ) {
-  if (!cardWaitsForTransition || preview !== null || !measurements.transition) {
+  if (preview !== null || !measurements.transition) {
     return { layout, chatLaneInsetEnd: `${layout.chat.insetEnd}px` };
+  }
+  const liveInset = liveWindowInset(measurements);
+  if (!cardWaitsForTransition) {
+    return { layout, chatLaneInsetEnd: `max(${cardInsetEnd}px, ${liveInset})` };
   }
   const { width, padding, maxChatWidth } = measurements;
   const lane = waitingCardLane(measurements);
@@ -370,6 +384,6 @@ function reserveWaitingCardLane(
     // resolveChatCanvasLayout's end inset beside the stand-in, for the live width: the chat stops
     // at the card's clearance, a chat at full width is pushed off center by it, and its left edge
     // stays within maxChatLeft.
-    chatLaneInsetEnd: `max(0px, min(${lane.liveCardReserve} - ${padding - DETAILS_CARD_CLEARANCE}px, 2 * ${lane.liveCardReserve} + ${DETAILS_CARD_CLEARANCE * 2 + maxChatWidth}px - 100%), 100% - ${lane.maxChatLeft * 2 + maxChatWidth}px)`,
+    chatLaneInsetEnd: `max(${liveInset}, min(${lane.liveCardReserve} - ${padding - DETAILS_CARD_CLEARANCE}px, 2 * ${lane.liveCardReserve} + ${DETAILS_CARD_CLEARANCE * 2 + maxChatWidth}px - 100%), 100% - ${lane.maxChatLeft * 2 + maxChatWidth}px)`,
   };
 }

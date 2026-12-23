@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { useWindowEnd } from "~/components/chat/windowPlace";
 import { syncBrowserChromeTheme } from "~/hooks/useTheme";
 import { getDocumentActivity, subscribeDocumentActivity } from "~/lib/documentActivity";
 import { applyThemePalette } from "~/themePalette";
@@ -73,6 +74,7 @@ function Stage() {
     syncBrowserChromeTheme();
   }, [look]);
 
+  const end = useWindowEnd();
   const { allowed } = useSceneMotion();
   const { visible, focused } = useSyncExternalStore(subscribeDocumentActivity, getDocumentActivity);
   const moving = allowed && visible && focused;
@@ -89,7 +91,13 @@ function Stage() {
       data-scene="backdrop"
       data-drifting={(moving && !front?.moves) || undefined}
       data-picture={!front ? "none" : front.narrow === null ? "wide" : "tall"}
-      style={{ "--scene-glow": look.glow, "--scene-fade": `${FADE_MS}ms` } as CSSProperties}
+      style={
+        {
+          "--scene-end": `${end}px`,
+          "--scene-glow": look.glow,
+          "--scene-fade": `${FADE_MS}ms`,
+        } as CSSProperties
+      }
     >
       {nextLayers.map((layer) => (
         <Picture
