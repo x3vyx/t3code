@@ -39,6 +39,7 @@
     "./studioTools": "./src/studioTools.ts",
     "./studioPlan": "./src/studioPlan.ts",
     "./studioPlanProgress": "./src/studioPlanProgress.ts",
+    "./studioPieces": "./src/studioPieces.ts",
     "./git": "./src/git.ts",
     "./guestShare": "./src/guestShare.ts",
     "./guestStream": "./src/guestStream.ts",

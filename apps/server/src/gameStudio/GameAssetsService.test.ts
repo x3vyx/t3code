@@ -10,6 +10,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 
+import * as ServerConfig from "../config.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
 import * as Assets from "./GameAssetsService.ts";
 import * as MediaLibrary from "./MediaLibrary.ts";
@@ -42,6 +43,7 @@ const layer = Assets.layer.pipe(
           : Effect.void,
     }),
   ),
+  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-studio-assets-" })),
   Layer.provideMerge(NodeServices.layer),
 );
 

@@ -57,6 +57,17 @@ import {
   GameStoryEvent,
 } from "./gameStudio.ts";
 import {
+  GameStudioCleanUpInput,
+  GameStudioCleanUpResult,
+  GameStudioPieceReadInput,
+  GameStudioPieceReadResult,
+  GameStudioPiecesListInput,
+  GameStudioPiecesListResult,
+  GameStudioPieceStoryResult,
+  GameStudioStorage,
+  GameStudioStorageSubscribeInput,
+} from "./studioPieces.ts";
+import {
   GameStudioPlanProgress,
   GameStudioPlanState,
   GameStudioPlanSubscribeInput,
@@ -96,6 +107,11 @@ export const GAME_STUDIO_WS_METHODS = {
   gameStudioPlayStop: "gameStudio.play.stop",
   gameStudioPlaySaveConfig: "gameStudio.play.saveConfig",
   gameStudioPlaySubscribe: "gameStudio.play.subscribe",
+  gameStudioPiecesList: "gameStudio.pieces.list",
+  gameStudioPiecesRead: "gameStudio.pieces.read",
+  gameStudioPiecesStory: "gameStudio.pieces.story",
+  gameStudioStorageSubscribe: "gameStudio.storage.subscribe",
+  gameStudioStorageCleanUp: "gameStudio.storage.cleanUp",
   gameStudioPlanSubscribe: "gameStudio.plan.subscribe",
   gameStudioPlanProgressSubscribe: "gameStudio.plan.progress.subscribe",
   gameStudioPlanUpdate: "gameStudio.plan.update",
@@ -122,6 +138,7 @@ export const GAME_STUDIO_GUARDED_RPC_SCOPES = {
   [M.gameStudioPlayStart]: AuthTerminalOperateScope,
   [M.gameStudioPlayStop]: AuthTerminalOperateScope,
   [M.gameStudioPlaySaveConfig]: AuthTerminalOperateScope,
+  [M.gameStudioStorageCleanUp]: AuthFilesystemWriteScope,
   [M.gameStudioPlanUpdate]: AuthFilesystemWriteScope,
   [M.gameStudioToolsUpdate]: AuthFilesystemWriteScope,
   [M.gameStudioToolsSignIn]: AuthProvidersManageScope,
@@ -139,6 +156,11 @@ export const GAME_STUDIO_READ_RPC_SCOPES = {
   [M.gameStudioStorySubscribe]: AuthOrchestrationReadScope,
   [M.gameStudioPlayList]: AuthFilesystemReadScope,
   [M.gameStudioPlaySubscribe]: AuthTerminalReadScope,
+  [M.gameStudioPiecesList]: AuthFilesystemReadScope,
+  [M.gameStudioPiecesRead]: AuthFilesystemReadScope,
+  // It has what the chats say, as the story above does.
+  [M.gameStudioPiecesStory]: AuthOrchestrationReadScope,
+  [M.gameStudioStorageSubscribe]: AuthFilesystemReadScope,
   [M.gameStudioPlanSubscribe]: AuthFilesystemReadScope,
   [M.gameStudioPlanProgressSubscribe]: AuthFilesystemReadScope,
   [M.gameStudioToolsSubscribe]: AuthFilesystemReadScope,
@@ -266,6 +288,32 @@ export const GAME_STUDIO_RPCS = [
     success: GamePlayEvent,
     error,
     stream: true,
+  }),
+  Rpc.make(M.gameStudioPiecesList, {
+    payload: GameStudioPiecesListInput,
+    success: GameStudioPiecesListResult,
+    error,
+  }),
+  Rpc.make(M.gameStudioPiecesRead, {
+    payload: GameStudioPieceReadInput,
+    success: GameStudioPieceReadResult,
+    error,
+  }),
+  Rpc.make(M.gameStudioPiecesStory, {
+    payload: GameStudioPieceReadInput,
+    success: GameStudioPieceStoryResult,
+    error,
+  }),
+  Rpc.make(M.gameStudioStorageSubscribe, {
+    payload: GameStudioStorageSubscribeInput,
+    success: GameStudioStorage,
+    error,
+    stream: true,
+  }),
+  Rpc.make(M.gameStudioStorageCleanUp, {
+    payload: GameStudioCleanUpInput,
+    success: GameStudioCleanUpResult,
+    error,
   }),
   Rpc.make(M.gameStudioPlanSubscribe, {
     payload: GameStudioPlanSubscribeInput,

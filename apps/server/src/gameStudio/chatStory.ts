@@ -1,3 +1,7 @@
+import type { GameStoryMessage } from "@t3tools/contracts/gameStudio";
+import { truncate } from "@t3tools/shared/String";
+import * as DateTime from "effect/DateTime";
+
 import type { Mentions } from "./chatMentions.ts";
 import { nameOf, parentOf } from "./mediaIndex.ts";
 import { extensionOf, mediaTypeOf } from "./mediaKinds.ts";
@@ -16,6 +20,16 @@ export interface StoryAttachment {
   readonly name: string;
   readonly mimeType: string;
 }
+
+const MAX_ATTACHMENTS = 12;
+
+export const toStoryMessage = (ask: StoryAsk, length: number): GameStoryMessage => ({
+  messageId: ask.messageId,
+  text: truncate(ask.text, length),
+  at: DateTime.formatIso(DateTime.makeUnsafe(ask.atMs)),
+  by: ask.by,
+  attachments: ask.attachments.slice(0, MAX_ATTACHMENTS),
+});
 
 export type StoryState = "live" | "done" | "failed" | "stopped";
 

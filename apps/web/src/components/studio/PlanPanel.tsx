@@ -1,5 +1,4 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork-only copy stays out of the translation files */
-import { useNavigate } from "@tanstack/react-router";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -14,12 +13,7 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
-import { readRightPanelSheetLayout } from "~/hooks/useRightPanelSheetLayout";
-import { useOwnerWindow } from "~/lib/ownerWindow";
-import { resolveThreadOpenRoute } from "~/lib/sideChatPane";
-import { useRightPanelStore } from "~/rightPanelStore";
 import { useQuietThreadShells } from "~/state/entities";
-import { buildThreadRouteParams } from "~/threadRoutes";
 import { SoundPlayer } from "./assets/soundPlayer";
 import { StudioContext, type StudioContextValue } from "./assets/studioContext";
 import type { StudioChat } from "./assets/useAssetActions";
@@ -36,7 +30,7 @@ import { usePlan } from "./plan/usePlan";
 import { usePlanFiles } from "./plan/usePlanFiles";
 import { usePlanGame } from "./plan/usePlanGame";
 import { Notice } from "./StudioControls";
-import { uncoverChat } from "./uncoverChat";
+import { useOpenChat } from "./useOpenChat";
 import { useStudioProject } from "./useStudioProject";
 
 const NOTHING_OPENED: ReadonlySet<string> = new Set();
@@ -106,28 +100,18 @@ function ProjectPlan({
   /** Apart from what is chosen, which stays on screen until the card has closed. */
   const [isCardOpen, setIsCardOpen] = useState(false);
 
-  const view = useOwnerWindow();
-  const navigate = useNavigate();
   const newThread = useNewThreadHandler();
+  const { openChat, showBesideChat } = useOpenChat(threadRef, "studio-plan");
   const { onInsertText: onAsk } = chat;
-  const showBesideChat = (ref: ScopedThreadRef) => {
-    if (!readRightPanelSheetLayout(view)) useRightPanelStore.getState().open(ref, "studio-plan");
-  };
-  const openChat = (threadId: ThreadId, text?: string) => {
-    if (threadId === threadRef.threadId) {
-      uncoverChat(threadRef, view);
-      if (text) onAsk?.(text);
-      return;
-    }
-    const ref = scopeThreadRef(environmentId, threadId);
-    if (text) {
+  const openChatWith = (threadId: ThreadId, text?: string) => {
+    if (text && threadId === threadRef.threadId) onAsk?.(text);
+    else if (text) {
+      const ref = scopeThreadRef(environmentId, threadId);
       const { getComposerDraft, setPrompt } = useComposerDraftStore.getState();
       const written = getComposerDraft(ref)?.prompt.trimEnd();
       setPrompt(ref, written ? `${written}\n\n${text}` : text);
     }
-    const route = resolveThreadOpenRoute(ref, chats.get(threadId) ?? null, view !== window);
-    void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(route) });
-    showBesideChat(route);
+    openChat(threadId);
   };
   const askNewChat = async (projectRef: ReturnType<typeof scopeProjectRef>, text: string) => {
     const started = await newThread(projectRef, { prompt: text });
@@ -201,7 +185,7 @@ function ProjectPlan({
           { op: "edit", edit: { steps: [{ id: step.id, status: "notNeeded" }] } },
           { title: `${step.title} is out of scope`, undo: "Undo" },
         )),
-    onOpenChat: openChat,
+    onOpenChat: openChatWith,
     onOpenFile: openFile,
   };
   const chosen = [...plan.steps, ...(plan.notNeeded ?? [])].find(

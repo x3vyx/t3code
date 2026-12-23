@@ -2,7 +2,6 @@ import {
   GameStudioAssetSplitSpritesheetInput,
   GameStudioError,
   type GameAssetEntry,
-  type GameAssetText,
   type GameReview,
   type GameStudioAssetCropInput,
   type GameStudioAssetCropResult,
@@ -23,6 +22,7 @@ import {
   type GameStudioLibrarySubscribeInput,
   type GameStudioReviewUpdateInput,
   type GameStudioReviewUpdateResult,
+  type StudioFolder,
 } from "@t3tools/contracts/gameStudio";
 import { readImageDimensions } from "@t3tools/shared/imageDimensions";
 import * as Clock from "effect/Clock";
@@ -37,14 +37,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import {
-  locate,
-  nameOf,
-  parentOf,
-  sequenceFrames,
-  versionNumber,
-  versionStem,
-} from "./mediaIndex.ts";
+import { locate, nameOf, sequenceFrames, versionNumber, versionStem } from "./mediaIndex.ts";
 import { readSprite } from "./aseprite.ts";
 import { extensionOf, isSpriteFile, mediaTypeOf } from "./mediaKinds.ts";
 import * as MediaLibrary from "./MediaLibrary.ts";
@@ -52,6 +45,7 @@ import * as MediaPreviews from "./MediaPreviews.ts";
 import { cropPng, splitPngGrid } from "./pngTools.ts";
 import { StudioMediaUrls } from "./studioMedia.ts";
 import { fileFailure, studioFailure, studioPaths } from "./studioPaths.ts";
+import { studioTexts } from "./studioTexts.ts";
 
 const encodeAtlas = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const decodeSplit = Schema.decodeEffect(GameStudioAssetSplitSpritesheetInput);
@@ -60,16 +54,6 @@ const maxBytes = 24 * 1024 * 1024;
 const MAX_FILLED_FOLDERS = 40;
 const MAX_VERSIONS = 60;
 const MAX_FRAMES = 20_000;
-/** Beyond this many text files a folder keeps data, not the notes of one deliverable. */
-const MAX_TEXTS = 12;
-const MAX_TEXT_BYTES = 64 * 1024;
-const TEXT_FILE = /\.(?:txt|md|srt|vtt)$/iu;
-
-/** What a file name starts with, a word longer each time. */
-function beginnings(name: string) {
-  const words = versionStem(name).split(" ");
-  return words.map((_, index) => words.slice(0, index + 1).join(" "));
-}
 
 interface Target {
   absolutePath: string;
@@ -105,6 +89,10 @@ export class GameAssetsService extends Context.Service<
     readonly saveConfig: (
       input: GameStudioAssetsSaveConfigInput,
     ) => Effect.Effect<GameStudioAssetsSaveConfigResult, GameStudioError>;
+    /** Changes only the settings that are given, and only the folders that are named. */
+    readonly configure: (
+      input: GameStudioAssetsSaveConfigInput,
+    ) => Effect.Effect<GameStudioAssetsSaveConfigResult, GameStudioError>;
     readonly cropImage: (
       input: GameStudioAssetCropInput,
     ) => Effect.Effect<GameStudioAssetCropResult, GameStudioError>;
@@ -127,6 +115,7 @@ const make = Effect.gen(function* () {
   const libraries = yield* MediaLibrary.MediaLibrary;
   const previews = yield* MediaPreviews.MediaPreviews;
   const urls = yield* StudioMediaUrls;
+  const { textsBeside } = yield* studioTexts;
 
   const open = Effect.fn("GameAssetsService.open")(function* (cwd: string) {
     return yield* libraries.open(yield* paths.root(cwd));
@@ -134,8 +123,7 @@ const make = Effect.gen(function* () {
 
   const list = Effect.fn("GameAssetsService.list")(function* (input: GameStudioAssetsListInput) {
     const library = yield* open(input.cwd);
-    // Most projects are read within this, and then the first listing is already the whole one.
-    yield* library.scanned.pipe(Effect.timeoutOption("1200 millis"));
+    yield* library.started;
     const { config, scanning } = yield* SubscriptionRef.get(library.state);
     const { review } = input;
     const only = review
@@ -228,51 +216,6 @@ const make = Effect.gen(function* () {
     return { assets: yield* itemsAt(library, [...unique]) };
   }, Effect.scoped);
 
-  /** The texts named like a file, and those that are about the whole folder. */
-  const readTexts = Effect.fn("GameAssetsService.readTexts")(function* (
-    root: string,
-    relativePath: string,
-    siblings: ReadonlyArray<string>,
-  ) {
-    const directory = parentOf(relativePath);
-    const names = (yield* fs
-      .readDirectory(path.join(root, directory))
-      .pipe(Effect.orElseSucceed(() => []))).filter((name) => TEXT_FILE.test(name));
-    const own = new Set(beginnings(nameOf(relativePath)));
-    const others = new Set(siblings.flatMap(beginnings));
-    // A text goes with the file whose name it shares the most words with.
-    const near = names
-      .map((name) => {
-        const starts = beginnings(name);
-        return {
-          name,
-          common: starts.filter((start) => own.has(start)).length,
-          closest: starts.filter((start) => others.has(start)).length,
-        };
-      })
-      .filter(
-        ({ common, closest }) => closest <= common && (common > 0 || names.length <= MAX_TEXTS),
-      )
-      .toSorted((a, b) => b.common - a.common);
-    const texts = yield* Effect.forEach(
-      near.slice(0, MAX_TEXTS),
-      ({ name }) =>
-        Effect.gen(function* () {
-          const target = yield* paths.resolve(root, directory ? `${directory}/${name}` : name);
-          const info = yield* fs.stat(target.absolutePath);
-          if (info.type !== "File" || Number(info.size) > MAX_TEXT_BYTES) return null;
-          const text = yield* fs.readFileString(target.absolutePath);
-          return {
-            relativePath: target.relativePath,
-            name,
-            text: text.replace(/^\uFEFF/u, "").slice(0, 20_000),
-          } satisfies GameAssetText;
-        }).pipe(Effect.orElseSucceed(() => null)),
-      { concurrency: 4 },
-    );
-    return texts.filter((text) => text !== null);
-  });
-
   /** A file that cannot be read keeps its still picture. */
   const readMotion = (root: string, { relativePath, durationSeconds }: GameAssetEntry) =>
     durationSeconds === undefined || !isSpriteFile(extensionOf(relativePath))
@@ -316,7 +259,7 @@ const make = Effect.gen(function* () {
       ...(frames ? { frames: frames.slice(0, MAX_FRAMES) } : {}),
       ...(motion ? { motion } : {}),
       versions: versions.length > 1 ? yield* library.entries(versions) : [asset],
-      texts: yield* readTexts(
+      texts: yield* textsBeside(
         library.root,
         relativePath,
         siblings.map(({ name }) => name),
@@ -378,14 +321,50 @@ const make = Effect.gen(function* () {
         .resolve(library.root, candidate, { directory: true })
         .pipe(Effect.map(({ relativePath }) => relativePath));
     const hidden = yield* Effect.forEach(input.config.hiddenDirs ?? [], folder);
-    const { importDir, scene } = input.config;
+    const { folders = [], importDir, scene } = input.config;
+    const said = new Map<string, StudioFolder>();
+    for (const { path: written, ...rest } of folders) {
+      const relativePath = yield* folder(written);
+      said.set(relativePath, { path: relativePath, ...rest });
+    }
     const config = {
       ...(hidden.length > 0 ? { hiddenDirs: [...new Set(hidden)].toSorted() } : {}),
       ...(importDir ? { importDir: yield* folder(importDir) } : {}),
       ...(scene ? { scene: (yield* paths.resolve(library.root, scene)).relativePath } : {}),
+      ...(said.size > 0 ? { folders: [...said.values()] } : {}),
     };
     yield* library.saveConfig(config);
     return { cwd: library.root, config };
+  }, Effect.scoped);
+
+  const configure = Effect.fn("GameAssetsService.configure")(function* ({
+    cwd,
+    config,
+  }: GameStudioAssetsSaveConfigInput) {
+    const library = yield* open(cwd);
+    const { config: saved } = yield* SubscriptionRef.get(library.state);
+    const isThere = (relativePath: string) =>
+      fs.exists(path.join(library.root, relativePath)).pipe(Effect.orElseSucceed(() => true));
+    // What was said about a folder goes with it.
+    const known = yield* Effect.filter(saved.folders ?? [], (folder) => isThere(folder.path));
+    const folders = new Map(known.map((folder) => [folder.path, folder]));
+    for (const { path: written, ...said } of config.folders ?? []) {
+      const { relativePath } = yield* paths.resolve(library.root, written, { directory: true });
+      if (!(yield* isThere(relativePath))) {
+        return yield* new GameStudioError({
+          operation: "configureAssets",
+          code: "invalid_input",
+          detail: `There is no folder ${relativePath}.`,
+        });
+      }
+      folders.set(relativePath, { ...folders.get(relativePath), path: relativePath, ...said });
+    }
+    // An agent that moved files is told what the user sees now, and not what was there before.
+    yield* library.scanned.pipe(Effect.timeoutOption("30 seconds"));
+    return yield* saveConfig({
+      cwd,
+      config: { ...saved, ...config, folders: [...folders.values()] },
+    });
   }, Effect.scoped);
 
   const readPng = Effect.fn("GameAssetsService.readPng")(function* (
@@ -641,6 +620,7 @@ const make = Effect.gen(function* () {
     subscribe: (input) => Stream.unwrap(subscribe(input)),
     updateReview,
     saveConfig,
+    configure,
     cropImage,
     splitSpritesheet,
     writeAsset,

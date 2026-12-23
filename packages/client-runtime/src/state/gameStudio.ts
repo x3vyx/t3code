@@ -225,6 +225,35 @@ export function createGameStudioEnvironmentAtoms<R, E>(
       tag: WS_METHODS.gameStudioPlaySaveConfig,
     }),
 
+    // The library's revision says when these are out of date.
+    listPieces: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:game-studio:pieces:list",
+      tag: WS_METHODS.gameStudioPiecesList,
+      staleTimeMs: Number.POSITIVE_INFINITY,
+      idleTtlMs: 60_000,
+    }),
+    readPiece: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:game-studio:pieces:read",
+      tag: WS_METHODS.gameStudioPiecesRead,
+      staleTimeMs: Number.POSITIVE_INFINITY,
+      idleTtlMs: 60_000,
+    }),
+    pieceStory: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:game-studio:pieces:story",
+      tag: WS_METHODS.gameStudioPiecesStory,
+      staleTimeMs: 30_000,
+      idleTtlMs: 5 * 60_000,
+    }),
+    storage: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:game-studio:storage",
+      tag: WS_METHODS.gameStudioStorageSubscribe,
+      idleTtlMs: 60_000,
+    }),
+    cleanUp: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:game-studio:storage:clean-up",
+      tag: WS_METHODS.gameStudioStorageCleanUp,
+    }),
+
     plan: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:game-studio:plan",
       tag: WS_METHODS.gameStudioPlanSubscribe,

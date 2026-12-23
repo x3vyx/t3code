@@ -17,8 +17,15 @@ export interface AssetsView {
   readonly query: string;
   readonly sort: GameAssetSort;
   readonly showHidden: boolean;
+  /** What is on top of the folders, the page on screen last. */
+  readonly pages: ReadonlyArray<StudioPage>;
   readonly open: OpenAsset | null;
 }
+
+export type StudioPage =
+  | { readonly kind: "finished"; readonly shelf?: string }
+  | { readonly kind: "piece"; readonly id: string }
+  | { readonly kind: "cleanUp" };
 
 /** The file in the viewer and where it was opened from, which Next and Previous go through. */
 export interface OpenAsset {
@@ -51,12 +58,16 @@ const EMPTY_VIEW: AssetsView = {
   query: "",
   sort: "newest",
   showHidden: false,
+  pages: [],
   open: null,
 };
 
 /** A search or filter looks everywhere below the folder; browsing goes one level at a time. */
 export const isFlat = (view: AssetsView) =>
   view.flat || view.kind !== null || view.review !== null || view.query !== "";
+
+/** The project's own first page, with its finished pieces above the folders. */
+export const isHome = (view: AssetsView) => view.directory === "" && !isFlat(view);
 
 export function listingOf(view: AssetsView): AssetListing {
   return {

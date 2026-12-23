@@ -10,7 +10,6 @@ import {
   GameReview,
   GameStudioAssetsListInput,
   GameStudioAssetsListResult,
-  GameStudioAssetsSaveConfigResult,
   GameStudioAssetSplitSpritesheetResult,
   GameStudioCanvasListBoardsResult,
   GameStudioCanvasReadBoardResult,
@@ -40,6 +39,7 @@ import * as ServerConfig from "../../../config.ts";
 import * as GameAssetsService from "../../../gameStudio/GameAssetsService.ts";
 import * as GameCanvasService from "../../../gameStudio/GameCanvasService.ts";
 import * as GamePlayService from "../../../gameStudio/GamePlayService.ts";
+import * as StudioPieces from "../../../gameStudio/pieces/StudioPieces.ts";
 import * as StudioPlans from "../../../gameStudio/plan/StudioPlans.ts";
 import * as StudioTools from "../../../gameStudio/tools/StudioTools.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
@@ -65,6 +65,7 @@ const shared = {
     GameCanvasService.GameCanvasService,
     GameAssetsService.GameAssetsService,
     GamePlayService.GamePlayService,
+    StudioPieces.StudioPieces,
     StudioPlans.StudioPlans,
     StudioTools.StudioTools,
   ],
@@ -410,9 +411,9 @@ const StudioNotesResolveTool = Tool.make("studio_notes_resolve", {
 const StudioAssetsConfigureTool = Tool.make("studio_assets_configure", {
   ...shared,
   description:
-    "Replace the Assets panel settings: hiddenDirs are left out of listings, importDir receives added files, scene is the picture or video kept behind the project's chats. Pass an empty config to reset.",
+    "Say what the folders of a project hold, so the user finds everything in the Assets tab. It moves nothing, and what you leave out stays as it is. In `folders`, `holds` is `pieces` for a folder with the finished videos, songs, characters or pictures, `source` for what they are made from, and `drafts` for tries and test renders, which the user can clear away. The app already knows usual names such as `out`, `raw` and `work`. For a folder of drafts you looked through, `note` says in a few words what is in it and why it can go or has to stay, and `canGo` whether the project does without it. hiddenDirs are left out of listings, importDir receives added files, and scene is the picture or video behind the project's chats. `now` is what the user sees after it.",
   parameters: Schema.Struct({ cwd: OptionalCwd, config: GameAssetConfig }),
-  success: GameStudioAssetsSaveConfigResult,
+  success: Schema.Struct({ now: Schema.String }),
 }).annotate(Tool.Destructive, false);
 
 const StudioAssetsCropTool = Tool.make("studio_assets_crop", {

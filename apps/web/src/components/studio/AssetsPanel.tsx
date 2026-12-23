@@ -1,11 +1,14 @@
+import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
   GameAssetConfig,
   GameAssetEntry,
   GameAssetFolderSummary,
+  GameReview,
 } from "@t3tools/contracts/gameStudio";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { GameStudioPiecesListResult } from "@t3tools/contracts/studioPieces";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 import { T, useGT } from "gt-react";
 import { Ellipsis, Images, SearchX } from "lucide-react";
@@ -28,6 +31,7 @@ import { toastManager } from "~/components/ui/toast";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { useFileContextMenu } from "~/fileContextMenu";
 import { useStableCallback } from "~/hooks/useStableCallback";
+import { useOwnerWindow } from "~/lib/ownerWindow";
 import { useRightPanelStore } from "~/rightPanelStore";
 import {
   resolveThreadDetailRef,
@@ -56,6 +60,7 @@ import { StudioContext, useStudio, type StudioContextValue } from "./assets/stud
 import { useAssetActions, type StudioChat } from "./assets/useAssetActions";
 import {
   isFlat,
+  isHome,
   listingOf,
   markSeen,
   PAGE_SIZE,
@@ -67,12 +72,32 @@ import {
   type AssetSource,
   type AssetsView,
 } from "./assets/viewState";
+import { showInChat } from "./canvas/showInChat";
 import { useStudioRequest } from "./openInStudio";
+import { CleanUpPage } from "./pieces/CleanUpPage";
+import { FinishedPage } from "./pieces/FinishedPage";
+import { FolderHoldsItems } from "./pieces/FolderHoldsItems";
+import { FinishedPieces, FolderGroups, OrderHint } from "./pieces/HomeSections";
+import { PiecePage } from "./pieces/PiecePage";
+import { PiecesContext, usePieces, type PiecesContextValue } from "./pieces/piecesContext";
+import { homeLabelOf } from "./pieces/piecesModel";
 import { Notice } from "./StudioControls";
+import { useOpenChat } from "./useOpenChat";
 import { AssetViewer } from "./viewer/AssetViewer";
 import { CompareView } from "./viewer/CompareView";
 
 const SHELF_ASSETS = 12;
+const HOME_PIECES = 24;
+const NO_PIECES: GameStudioPiecesListResult = { pieces: [], total: 0, shelves: [], folders: [] };
+
+/** Moves when the user approved another file, which can be the final one of its piece. */
+function verdictsOf(reviews: ReadonlyMap<string, GameReview>) {
+  const approved = [...reviews.values()].filter(({ verdict }) => verdict === "approved");
+  const [latest = ""] = approved
+    .map(({ reviewedAt }) => reviewedAt)
+    .toSorted((a, b) => (a < b ? 1 : -1));
+  return `${approved.length} ${latest}`;
+}
 
 export interface AssetsPanelProps {
   environmentId: EnvironmentId;
@@ -97,8 +122,26 @@ function AssetBrowser({ environmentId, cwd, threadRef, chat, onAddToCanvas }: As
   const [preferences, setPreferences] = useState(readPreferences);
   const [sounds] = useState(() => new SoundPlayer());
   const [compared, setCompared] = useState<ReadonlyArray<GameAssetEntry> | null>(null);
+  const [pickedDrafts, setPickedDrafts] = useState<ReadonlySet<string>>(() => new Set());
   const { library, error } = useStudioLibrary(environmentId, cwd);
   const { config, media, revision, reviews, scanning } = library;
+  const verdicts = verdictsOf(reviews);
+  const found = useEnvironmentQuery(
+    revision === null
+      ? null
+      : revisionedQuery(
+          gameStudioEnvironment.listPieces({ environmentId, input: { cwd, limit: HOME_PIECES } }),
+          revision,
+          { detail: verdicts },
+        ),
+  );
+  const home = found.data ?? (found.error ? NO_PIECES : null);
+  const page = view.pages.at(-1);
+  // Counting a large project takes the disk a while, so only what shows it asks for it.
+  const showsStorage = home !== null && home.folders.length > 0 && (page || isHome(view));
+  const storage = useEnvironmentQuery(
+    showsStorage ? gameStudioEnvironment.storage({ environmentId, input: { cwd } }) : null,
+  );
 
   const changeView = (change: Partial<AssetsView>) => {
     const next = { ...view, ...change };
@@ -149,7 +192,7 @@ function AssetBrowser({ environmentId, cwd, threadRef, chat, onAddToCanvas }: As
   const importFiles = async (files: File[]) => {
     const { assets, error: failure } = await upload(files);
     if (failure) toastManager.add({ type: "error", title: failure });
-    if (assets.length > 0) changeView({ directory: targetDir, flat: false, kind: null });
+    if (assets.length > 0) changeView({ directory: targetDir, flat: false, kind: null, pages: [] });
   };
   const { dragging, dropHandlers } = useFileDrop(canImport, importFiles);
 
@@ -175,63 +218,124 @@ function AssetBrowser({ environmentId, cwd, threadRef, chat, onAddToCanvas }: As
     onContextMenu: (asset, event) => void actions.showMenu(asset, event),
   };
 
+  const ownerWindow = useOwnerWindow();
+  const { openChat } = useOpenChat(threadRef, "assets");
+  const saveConfig = useAtomCommand(gameStudioEnvironment.saveAssetsConfig);
+  const canSaveConfig = useAtomValue(
+    gameStudioEnvironment.saveAssetsConfig.permissionAtom(environmentId),
+  );
+  const pieces: PiecesContextValue = {
+    threadRef,
+    revision,
+    verdicts,
+    config,
+    home,
+    storage: storage.data,
+    actions,
+    tileSize: preferences.tileSize,
+    onAsk: chat.onInsertText,
+    onOpen: open,
+    onCompare: compare,
+    onOpenChat: (threadId, message) => {
+      openChat(threadId);
+      if (message) showInChat(scopeThreadRef(environmentId, threadId), message, ownerWindow);
+    },
+    onShow: (next) => {
+      const place = JSON.stringify(next);
+      const at = view.pages.findIndex((known) => JSON.stringify(known) === place);
+      // Only the way back leads to where a page was scrolled to.
+      if (at === -1) rememberedWorkspace(environmentId, cwd).scroll.delete(place);
+      changeView({ pages: at === -1 ? [...view.pages, next] : view.pages.slice(0, at + 1) });
+    },
+    onBack: () => {
+      sounds.stop();
+      changeView({ pages: view.pages.slice(0, -1) });
+    },
+    onSetHolds: canSaveConfig
+      ? (path, holds) => {
+          const { folders = [] } = config;
+          const said = folders.find((folder) => folder.path === path);
+          const others = folders.filter((folder) => folder !== said);
+          void saveConfig({
+            environmentId,
+            input: {
+              cwd,
+              config: { ...config, folders: [...others, { ...said, path, holds }] },
+            },
+          });
+        }
+      : undefined,
+    pickedDrafts,
+    onPickDrafts: setPickedDrafts,
+  };
+
   return (
     <StudioContext value={context}>
-      <section
-        className="@container relative flex h-full min-h-0 flex-col bg-background text-sm"
-        {...dropHandlers}
-      >
-        {compared ? (
-          <CompareView
-            assets={compared}
-            actions={actions}
-            onOpen={(asset) => open(asset, { kind: "list", assets: compared })}
-            onClose={() => setCompared(null)}
-          />
-        ) : view.open ? (
-          <AssetViewer
-            open={view.open}
-            revision={revision}
-            actions={actions}
-            chat={chat}
-            onOpen={open}
-            onClose={() => changeView({ open: null })}
-            onCompare={compare}
-          />
-        ) : (
-          <>
-            <Browse
-              view={view}
-              revision={revision}
-              scanning={scanning}
-              config={config}
-              preferences={preferences}
-              threadRef={threadRef}
-              onChange={changeView}
-              onPreferences={(change) => {
-                savePreferences(change);
-                setPreferences((previous) => ({ ...previous, ...change }));
-              }}
-              onImport={canImport ? (files) => void importFiles(files) : null}
-              onOpen={open}
+      <PiecesContext value={pieces}>
+        <section
+          className="@container relative flex h-full min-h-0 flex-col bg-background text-sm"
+          {...dropHandlers}
+        >
+          {compared ? (
+            <CompareView
+              assets={compared}
+              actions={actions}
+              onOpen={(asset) => open(asset, { kind: "list", assets: compared })}
+              onClose={() => setCompared(null)}
             />
-            {selected.size > 0 && (
-              <SelectionBar
-                assets={[...selected.values()]}
-                actions={actions}
-                onCompare={compare}
-                onClear={() => setSelected(new Map())}
-              />
-            )}
-          </>
-        )}
-        <Notice message={error} />
-        {dragging && (
-          <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-xl border-2 border-dashed border-primary bg-background/85 text-center">
-            <T>Drop files to add them to the project</T>
-          </div>
-        )}
-      </section>
+          ) : view.open ? (
+            <AssetViewer
+              open={view.open}
+              revision={revision}
+              actions={actions}
+              chat={chat}
+              onOpen={open}
+              onClose={() => changeView({ open: null })}
+              onCompare={compare}
+            />
+          ) : (
+            <>
+              {page?.kind === "finished" ? (
+                <FinishedPage key={page.shelf} shelf={page.shelf} />
+              ) : page?.kind === "piece" ? (
+                <PiecePage key={page.id} id={page.id} />
+              ) : page?.kind === "cleanUp" ? (
+                <CleanUpPage />
+              ) : (
+                <Browse
+                  view={view}
+                  revision={revision}
+                  scanning={scanning}
+                  config={config}
+                  preferences={preferences}
+                  threadRef={threadRef}
+                  onChange={changeView}
+                  onPreferences={(change) => {
+                    savePreferences(change);
+                    setPreferences((previous) => ({ ...previous, ...change }));
+                  }}
+                  onImport={canImport ? (files) => void importFiles(files) : null}
+                  onOpen={open}
+                />
+              )}
+              {selected.size > 0 && (
+                <SelectionBar
+                  assets={[...selected.values()]}
+                  actions={actions}
+                  onCompare={compare}
+                  onClear={() => setSelected(new Map())}
+                />
+              )}
+            </>
+          )}
+          <Notice message={error ?? (page ? storage.error : null)} />
+          {dragging && (
+            <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-xl border-2 border-dashed border-primary bg-background/85 text-center">
+              <T>Drop files to add them to the project</T>
+            </div>
+          )}
+        </section>
+      </PiecesContext>
     </StudioContext>
   );
 }
@@ -322,6 +426,7 @@ function Browse({
   onOpen: (asset: GameAssetEntry, source: AssetSource) => void;
 }) {
   const { environmentId, cwd, reviews } = useStudio();
+  const { home } = usePieces();
   const query = useDebouncedValue(view.query.trim(), 150);
   const shown = { ...view, query };
   const flat = isFlat(shown);
@@ -359,7 +464,9 @@ function Browse({
   );
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const { width, ref: widthRef } = useWidth();
-  const { data } = first;
+  const atHome = isHome(shown);
+  // The pieces come first, and folders that are there before them would jump down.
+  const data = atHome && home === null ? null : first.data;
   const laidOut = data !== null && width > 0;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Puts each place back where it was scrolled to, once it is tall enough again.
   useLayoutEffect(() => {
@@ -375,10 +482,22 @@ function Browse({
   const files = data?.assets ?? [];
   const folders = data?.folders ?? [];
   const empty = data !== null && data.total === 0 && folders.length === 0;
+  const shelfOf = (folder: GameAssetFolderSummary) => (
+    <FolderShelf
+      key={folder.relativePath}
+      folder={folder}
+      width={width}
+      tileSize={preferences.tileSize}
+      config={config}
+      onOpen={onOpen}
+      onOpenFolder={() => onChange({ directory: folder.relativePath })}
+    />
+  );
   return (
     <>
       <AssetsToolbar
         view={view}
+        homeLabel={homeLabelOf(home)}
         counts={counts.data?.counts ?? null}
         reviewed={reviewed}
         scanning={scanning}
@@ -405,7 +524,7 @@ function Browse({
         }}
       >
         <div ref={widthRef} className="flex min-h-full min-w-0 flex-col gap-4">
-          {view.directory === "" && !flat && (
+          {atHome && (
             <ChatShelf
               threadRef={threadRef}
               revision={revision}
@@ -414,17 +533,16 @@ function Browse({
               onOpen={onOpen}
             />
           )}
-          {folders.map((folder) => (
-            <FolderShelf
-              key={folder.relativePath}
-              folder={folder}
-              width={width}
-              tileSize={preferences.tileSize}
-              config={config}
-              onOpen={onOpen}
-              onOpenFolder={() => onChange({ directory: folder.relativePath })}
-            />
-          ))}
+          {atHome && data && home ? (
+            <>
+              <FinishedPieces home={home} />
+              <FolderGroups home={home} folders={folders}>
+                {shelfOf}
+              </FolderGroups>
+            </>
+          ) : (
+            folders.map(shelfOf)
+          )}
           {!data && !first.error && <LoadingGrid />}
           {empty &&
             (query || view.kind || view.review ? (
@@ -455,6 +573,7 @@ function Browse({
               />
             </div>
           )}
+          {atHome && data && home && <OrderHint home={home} />}
         </div>
       </div>
     </>
@@ -610,6 +729,7 @@ function FolderMenu({
             </MenuItem>
           )
         )}
+        <FolderHoldsItems path={relativePath} />
       </MenuPopup>
     </Menu>
   );

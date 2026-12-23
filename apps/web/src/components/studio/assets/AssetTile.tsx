@@ -1,18 +1,17 @@
 import type { GameAssetEntry } from "@t3tools/contracts/gameStudio";
 import { useGT } from "gt-react";
 import { Check, Images, MessageSquareDot, RefreshCw } from "lucide-react";
-import { useRef, useState, type PointerEvent } from "react";
 
 import { openContextMenuFromKeyboard } from "~/contextMenuSource";
 import { Checkbox } from "~/components/ui/checkbox";
 import { MiddleTruncate } from "~/components/ui/middle-truncate";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { cn } from "~/lib/utils";
-import { assetStatus, formatDuration, isMoving, type AssetStatus } from "./assetModel";
+import { assetStatus, formatDuration, type AssetStatus } from "./assetModel";
 import { AssetThumbnail, type ThumbnailFit } from "./AssetThumbnail";
 import { useStudio } from "./studioContext";
+import { useHoverPlay } from "./useHoverPlay";
 
-const HOVER_PLAY_DELAY_MS = 150;
 const LETTER_WIDTH = 6.2;
 
 /** A narrow tile spends its few letters on both ends of the name, and none on ".png". */
@@ -87,27 +86,16 @@ export function AssetTile({
 }) {
   const gt = useGT();
   const { reviews, selected, onContextMenu } = useStudio();
-  const [playing, setPlaying] = useState(false);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { hoverHandlers, playing, stopPlaying } = useHoverPlay(asset);
   const isNew = useIsNew(asset);
   const status = assetStatus(asset, reviews.get(asset.relativePath));
   const isSelected = selected.has(asset.relativePath);
   const { durationSeconds, name, sequence } = asset;
 
-  const stopPlaying = () => {
-    clearTimeout(hoverTimer.current);
-    setPlaying(false);
-  };
-  const startPlaying = (event: PointerEvent) => {
-    if (!isMoving(asset) || event.pointerType !== "mouse") return;
-    hoverTimer.current = setTimeout(() => setPlaying(true), HOVER_PLAY_DELAY_MS);
-  };
-
   return (
     <div
       className="group/tile relative flex size-full min-w-0 flex-col gap-1"
-      onPointerEnter={startPlaying}
-      onPointerLeave={stopPlaying}
+      {...hoverHandlers}
       onContextMenu={(event) => onContextMenu(asset, event)}
     >
       <button

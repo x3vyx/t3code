@@ -40,6 +40,22 @@ interface Folder {
   readonly children: ReadonlyArray<string>;
 }
 
+/** A folder as it is kept between two runs, without what its path already says. */
+export type SavedFolder = readonly [
+  path: string,
+  hidden: 0 | 1,
+  files: ReadonlyArray<
+    readonly [
+      name: string,
+      kind: GameAssetKind,
+      size: number,
+      modifiedMs: number,
+      createdMs: number,
+      sequence?: readonly [count: number, cover: string],
+    ]
+  >,
+];
+
 const MAX_FOLDERS = 120_000;
 const MAX_FILES = 400_000;
 /** Node reads files on four threads, so a longer queue only makes the rest of the server wait. */
@@ -228,9 +244,58 @@ export class MediaIndex {
   /** The scan stopped at its limit, so some folders are missing. */
   incomplete = false;
   #listings = new Map<string, Listing>();
+  /** What is already known about files that may not have changed. */
+  readonly #before: ReadonlyMap<string, Folder> | undefined;
 
-  constructor(root: string) {
+  constructor(root: string, before?: ReadonlyMap<string, Folder>) {
     this.#root = root;
+    this.#before = before;
+  }
+
+  /** The folders that lead to media, to start with the next time. */
+  save(): ReadonlyArray<SavedFolder> {
+    const kept = new Set([""]);
+    for (const [path, { items }] of this.#folders) {
+      if (items.length === 0) continue;
+      for (let at = path; !kept.has(at); at = parentOf(at)) kept.add(at);
+    }
+    return [...this.#folders].flatMap(([path, { hidden, items }]) => {
+      if (!kept.has(path)) return [];
+      const files = items.map(({ name, kind, size, modifiedMs, createdMs, sequence }) => {
+        const file = [name, kind, size, modifiedMs, createdMs] as const;
+        return sequence ? ([...file, [sequence.count, nameOf(sequence.cover)]] as const) : file;
+      });
+      return [[path, hidden ? 1 : 0, files] as const];
+    });
+  }
+
+  /** Answers with what was saved, until it is read again. */
+  load(saved: ReadonlyArray<SavedFolder>) {
+    const children = Map.groupBy(
+      saved.flatMap(([path]) => path || []),
+      parentOf,
+    );
+    for (const [directory, hidden, files] of saved) {
+      const items = files.map(([name, kind, size, modifiedMs, createdMs, sequence]) => ({
+        path: join(directory, name),
+        name,
+        directory,
+        kind,
+        extension: extensionOf(name),
+        size,
+        modifiedMs,
+        createdMs,
+        ...(sequence
+          ? { sequence: { count: sequence[0], cover: join(directory, sequence[1]) } }
+          : {}),
+      }));
+      this.#files += items.length;
+      this.#folders.set(directory, {
+        hidden: hidden === 1,
+        items,
+        children: children.get(directory) ?? [],
+      });
+    }
   }
 
   /** Reads the whole workspace, nearest folders first. `onProgress` runs after each folder. */
@@ -240,7 +305,7 @@ export class MediaIndex {
 
   /** Reads the whole workspace again, and keeps answering from the last read until it is done. */
   async rescan(signal: AbortSignal) {
-    const next = new MediaIndex(this.#root);
+    const next = new MediaIndex(this.#root, this.#folders);
     const result = await next.scan(signal, () => {});
     if (signal.aborted) return result;
     this.#folders = next.#folders;
@@ -352,7 +417,8 @@ export class MediaIndex {
       }
     }
     const { singles, sequences } = groupFrames(names);
-    const previous = new Map(this.#folders.get(directory)?.items.map((item) => [item.name, item]));
+    const before = this.#folders.get(directory) ?? this.#before?.get(directory);
+    const previous = new Map(before?.items.map((item) => [item.name, item]));
     const items: MediaItem[] = [];
     let unsettled = false;
     const add = async (name: string, frames?: ReadonlyArray<string>) => {
@@ -527,6 +593,27 @@ export class MediaIndex {
     return this.#folders.has(path);
   }
 
+  /** The folders directly inside one. With the settings, the hidden ones are left out. */
+  foldersIn(path: string, config?: GameAssetConfig): ReadonlyArray<string> {
+    const children = this.#folders.get(path)?.children ?? [];
+    if (!config) return children;
+    return children.filter((child) => {
+      const folder = this.#folders.get(child);
+      return folder !== undefined && !this.#isHidden(child, folder, config);
+    });
+  }
+
+  /** Every file below a folder, without the ones in hidden folders. */
+  below(path: string, config: GameAssetConfig): MediaItem[] {
+    const items: MediaItem[] = [];
+    const pending = [path];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      items.push(...(this.#folders.get(next)?.items ?? []));
+      pending.push(...this.foldersIn(next, config));
+    }
+    return items;
+  }
+
   /** How many files have each of these names, which are in lower case. */
   countNamed(names: ReadonlySet<string>): ReadonlyMap<string, number> {
     const counts = new Map<string, number>();
@@ -558,6 +645,10 @@ export class MediaIndex {
 
   get folderCount() {
     return this.#folders.size;
+  }
+
+  get fileCount() {
+    return this.#files;
   }
 }
 

@@ -1,7 +1,6 @@
 import type {
   GameAssetEntry,
   GameStoryEvent,
-  GameStoryMessage,
   GameStoryResult,
   GameStoryStep,
   GameStudioError,
@@ -25,7 +24,7 @@ import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import { chatRuns, type RunHead } from "./chatRuns.ts";
 import {
   tellStory,
-  type StoryAsk,
+  toStoryMessage,
   type StoryFile,
   type StoryFiles,
   type StoryResult,
@@ -51,7 +50,6 @@ const FILES_AT_ONCE = 16;
 /** How many new files stand for a turn that has not said yet what it makes. */
 const MAX_UNNAMED = 6;
 const MAX_TALK = 20;
-const MAX_ATTACHMENTS = 12;
 
 const WORK = new Set(["command_execution", "dynamic_tool", "file_change", "subagent"]);
 
@@ -91,19 +89,11 @@ export class GameStoryService extends Context.Service<
 
 const iso = (ms: number) => DateTime.formatIso(DateTime.makeUnsafe(ms));
 
-const toMessage = (ask: StoryAsk, length: number): GameStoryMessage => ({
-  messageId: ask.messageId,
-  text: truncate(ask.text, length),
-  at: iso(ask.atMs),
-  by: ask.by,
-  attachments: ask.attachments.slice(0, MAX_ATTACHMENTS),
-});
-
 const toStep = (step: StoryStep, results: ReadonlyArray<GameStoryResult>): GameStoryStep => ({
   id: step.id,
   ordinal: step.ordinal,
-  ask: step.ask && toMessage(step.ask, 600),
-  talk: step.talk.slice(-MAX_TALK).map((message) => toMessage(message, 240)),
+  ask: step.ask && toStoryMessage(step.ask, 600),
+  talk: step.talk.slice(-MAX_TALK).map((message) => toStoryMessage(message, 240)),
   state: step.state,
   startedAt: iso(step.startedMs),
   ...(step.endedMs === null ? {} : { endedAt: iso(step.endedMs) }),
@@ -282,7 +272,7 @@ const make = Effect.gen(function* () {
     const library = yield* libraries.open(root);
     const chat = yield* RcMap.get(chats, { root, threadId });
     // The links between steps depend on the folders a project has, so most of them come first.
-    const foldersRead = library.scanned.pipe(Effect.timeoutOption("5 seconds"));
+    const foldersRead = library.known.pipe(Effect.timeoutOption("5 seconds"));
     const failed = (cause: unknown) => studioFailure("followChat", cause);
     const afterSequence = yield* threads
       .getThreadEventSequence(threadId)

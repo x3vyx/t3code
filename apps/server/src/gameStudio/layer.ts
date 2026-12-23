@@ -11,6 +11,9 @@ import * as GameSceneService from "./GameSceneService.ts";
 import * as GameStoryService from "./GameStoryService.ts";
 import * as MediaLibrary from "./MediaLibrary.ts";
 import * as MediaPreviews from "./MediaPreviews.ts";
+import * as PieceStories from "./pieces/PieceStories.ts";
+import * as StudioPieces from "./pieces/StudioPieces.ts";
+import * as StudioStorage from "./pieces/StudioStorage.ts";
 import * as PlanKeeper from "./plan/PlanKeeper.ts";
 import * as StudioPlans from "./plan/StudioPlans.ts";
 import * as SceneMedia from "./SceneMedia.ts";
@@ -23,6 +26,8 @@ export const layer = Layer.mergeAll(
   GameCanvasService.layer,
   GamePlayService.layer,
   GameSceneService.layer,
+  StudioPieces.layer,
+  StudioStorage.layer.pipe(Layer.provide(ProcessRunner.layer)),
   StudioPlans.layer,
   StudioTools.layer.pipe(
     Layer.provide(
@@ -42,4 +47,8 @@ export const layer = Layer.mergeAll(
 );
 
 /** These read chats, so they are built over orchestration, which the rest does without. */
-export const layerStory = Layer.mergeAll(GameStoryService.layer, PlanKeeper.layer);
+export const layerStory = Layer.mergeAll(
+  GameStoryService.layer,
+  PieceStories.layer,
+  PlanKeeper.layer,
+);

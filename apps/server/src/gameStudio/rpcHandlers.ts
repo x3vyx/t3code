@@ -6,6 +6,9 @@ import * as GameCanvasService from "./GameCanvasService.ts";
 import * as GamePlayService from "./GamePlayService.ts";
 import * as GameSceneService from "./GameSceneService.ts";
 import * as GameStoryService from "./GameStoryService.ts";
+import * as PieceStories from "./pieces/PieceStories.ts";
+import * as StudioPieces from "./pieces/StudioPieces.ts";
+import * as StudioStorage from "./pieces/StudioStorage.ts";
 import * as StudioPlans from "./plan/StudioPlans.ts";
 import * as StudioTools from "./tools/StudioTools.ts";
 
@@ -16,6 +19,9 @@ export const makeGameStudioRpcHandlers = Effect.gen(function* () {
   const play = yield* GamePlayService.GamePlayService;
   const scene = yield* GameSceneService.GameSceneService;
   const story = yield* GameStoryService.GameStoryService;
+  const pieces = yield* StudioPieces.StudioPieces;
+  const pieceStories = yield* PieceStories.PieceStories;
+  const storage = yield* StudioStorage.StudioStorage;
   const plans = yield* StudioPlans.StudioPlans;
   const tools = yield* StudioTools.StudioTools;
   return {
@@ -42,6 +48,11 @@ export const makeGameStudioRpcHandlers = Effect.gen(function* () {
     [M.gameStudioPlayStop]: play.stop,
     [M.gameStudioPlaySaveConfig]: play.saveConfig,
     [M.gameStudioPlaySubscribe]: play.subscribe,
+    [M.gameStudioPiecesList]: pieces.list,
+    [M.gameStudioPiecesRead]: pieces.read,
+    [M.gameStudioPiecesStory]: pieceStories.read,
+    [M.gameStudioStorageSubscribe]: storage.subscribe,
+    [M.gameStudioStorageCleanUp]: storage.cleanUp,
     [M.gameStudioPlanSubscribe]: plans.subscribe,
     [M.gameStudioPlanProgressSubscribe]: plans.progress,
     [M.gameStudioPlanUpdate]: plans.update,

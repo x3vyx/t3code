@@ -56,11 +56,7 @@ export interface ShelfRow {
 }
 
 /** One row of whole pictures that ends at the edge, as near the usual height as it gets. */
-export function shelfRow(
-  assets: ReadonlyArray<GameAssetEntry>,
-  width: number,
-  size: TileSize,
-): ShelfRow {
+function shelfRow(assets: ReadonlyArray<GameAssetEntry>, width: number, size: TileSize): ShelfRow {
   // Phone videos in a row made for wide pictures would be slivers.
   const typical = typicalRatio(assets);
   const base = SHELF_HEIGHT[size] / clamp(Math.sqrt(typical), 0.75, 1);
@@ -80,4 +76,20 @@ export function shelfRow(
   const height =
     ratios.length < assets.length ? Math.min(filled, base * 1.5) : Math.min(filled, base);
   return { height, widths: ratios.map((ratio) => ratio * height) };
+}
+
+/** Rows like that one below each other, until everything is in one or there are `most`. */
+export function shelfRows(
+  assets: ReadonlyArray<GameAssetEntry>,
+  width: number,
+  size: TileSize,
+  most: number,
+) {
+  const rows: Array<ShelfRow & { readonly start: number }> = [];
+  for (let start = 0; start < assets.length && rows.length < most;) {
+    const row = shelfRow(assets.slice(start), width, size);
+    rows.push({ ...row, start });
+    start += row.widths.length;
+  }
+  return rows;
 }

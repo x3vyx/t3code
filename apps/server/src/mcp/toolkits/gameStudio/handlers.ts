@@ -8,6 +8,8 @@ import * as Path from "effect/Path";
 import * as GameAssetsService from "../../../gameStudio/GameAssetsService.ts";
 import * as GameCanvasService from "../../../gameStudio/GameCanvasService.ts";
 import * as GamePlayService from "../../../gameStudio/GamePlayService.ts";
+import { describeFolders } from "../../../gameStudio/pieces/folderOrder.ts";
+import * as StudioPieces from "../../../gameStudio/pieces/StudioPieces.ts";
 import { describeChange, describeNow, describePlan } from "../../../gameStudio/plan/agentPlan.ts";
 import { projectCheck } from "../../../gameStudio/plan/projectCheck.ts";
 import * as StudioPlans from "../../../gameStudio/plan/StudioPlans.ts";
@@ -280,9 +282,12 @@ const handlers = {
       Effect.gen(function* () {
         const cwd = yield* resolveWorkspaceCwd(input.cwd);
         const assets = yield* GameAssetsService.GameAssetsService;
-        return yield* assets
-          .saveConfig({ cwd, config: input.config })
+        const pieces = yield* StudioPieces.StudioPieces;
+        yield* assets
+          .configure({ cwd, config: input.config })
           .pipe(Effect.mapError(mapStudioError));
+        const found = yield* pieces.list({ cwd, limit: 1 }).pipe(Effect.mapError(mapStudioError));
+        return { now: describeFolders(found) };
       }),
     { linkedCallers: "allowed" },
   ),

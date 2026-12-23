@@ -76,8 +76,22 @@ function folderLabel(name: string): string {
 const folderPath = (value: string) =>
   value.replaceAll(LINE_BREAKING, "?").replaceAll("<", "‹").replaceAll(">", "›");
 
+let projectNote: (cwd: string) => string = () => "";
+/** Tells every provider's new chats about the project they are in. The server sets it. */
+export const setProjectNote = (describe: typeof projectNote) => {
+  projectNote = describe;
+};
+
 /** Lists a multi-folder thread's folders. Empty for single-folder threads, so their text is unchanged. */
 export function buildWorkspaceInstructions(
+  runtimePolicy: Pick<ProviderAdapterRuntimePolicy, "cwd" | "workspace">,
+): string {
+  const note = runtimePolicy.cwd === null ? "" : projectNote(runtimePolicy.cwd);
+  const folders = listFolders(runtimePolicy);
+  return [folders, note].filter(Boolean).join("\n\n");
+}
+
+function listFolders(
   runtimePolicy: Pick<ProviderAdapterRuntimePolicy, "cwd" | "workspace">,
 ): string {
   const workspace = runtimePolicy.workspace;

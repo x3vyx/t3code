@@ -30,6 +30,7 @@ const TILE_SIZES: ReadonlyArray<TileSize> = ["small", "medium", "large"];
 
 export function AssetsToolbar({
   view,
+  homeLabel,
   counts,
   reviewed,
   scanning,
@@ -41,6 +42,8 @@ export function AssetsToolbar({
   onImport,
 }: {
   view: AssetsView;
+  /** What the first page shows, when that is more than folders. */
+  homeLabel: string | undefined;
   counts: GameAssetKindCounts | null;
   reviewed: Record<GameReviewFilter, number>;
   scanning: boolean;
@@ -131,7 +134,13 @@ export function AssetsToolbar({
       {view.directory !== "" && (
         <Breadcrumbs directory={view.directory} onOpen={(directory) => onChange({ directory })} />
       )}
-      <Filters view={view} counts={counts} reviewed={reviewed} onChange={onChange} />
+      <Filters
+        view={view}
+        homeLabel={view.directory === "" ? homeLabel : undefined}
+        counts={counts}
+        reviewed={reviewed}
+        onChange={onChange}
+      />
     </header>
   );
 }
@@ -152,11 +161,13 @@ function filterChange(filter: string | undefined): Partial<AssetsView> {
 
 function Filters({
   view,
+  homeLabel,
   counts,
   reviewed,
   onChange,
 }: {
   view: AssetsView;
+  homeLabel: string | undefined;
   counts: GameAssetKindCounts | null;
   reviewed: Record<GameReviewFilter, number>;
   onChange: (change: Partial<AssetsView>) => void;
@@ -197,7 +208,7 @@ function Filters({
         value={[active]}
         onValueChange={([next]) => onChange(filterChange(next))}
       >
-        {chip("folders", gt`Folders`)}
+        {chip("folders", homeLabel ?? gt`Folders`)}
         {chip("all", gt({ context: "every file" })`All`, total)}
         {kinds.map((kind) => {
           const count = counts?.[kind] ?? 0;

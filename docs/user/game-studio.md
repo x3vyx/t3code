@@ -1,6 +1,6 @@
 # Game Studio
 
-See everything a project takes and how far it is, look at the images, videos, sounds, and 3D models your agents make as soon as they are made, say what to change on the file itself, follow how each version came about, run your games and pages, and keep track of the tools that make them, without leaving the thread.
+See everything a project takes and how far it is, find each finished video, song, or character with all of its versions, look at the images, videos, sounds, and 3D models your agents make as soon as they are made, say what to change on the file itself, follow how each version came about, run your games and pages, and keep track of the tools that make them, without leaving the thread.
 
 Open **Plan**, **Assets**, **Games**, **Canvas**, or **Tools** from the buttons at the top of a project thread, or from the command palette. They open wide, and the width you drag them to is kept for every thread.
 
@@ -21,12 +21,24 @@ Your agents know nothing of it, and it takes up no room in their threads. The ap
 
 ## Find what was made
 
-**Assets** shows the project folder's media, newest first. The files of the current chat come first, and a media file an agent links in its reply opens here.
+**Assets** opens with your **Pieces**: every finished video, song, character, and picture, newest first. Open one to see its final version, the ones before it, and how it was made, with what you asked for in which thread. **Make another one like this** writes the request for the next one.
 
+Below them are the project's folders. The files of the current chat come first, and a media file an agent links in its reply opens here.
+
+- Folders are told by their names: finished pieces are in one such as `finished`, `final`, or `out`, what they are made from in `source`, `raw`, or `footage`, and tries in `drafts` or `work`. If one shows in the wrong place, say what it holds in its **⋯** menu. Agents are told that too.
+- For a project that grew without order, **Put it in order** has an agent show you what it would move. Nothing moves without your OK.
 - Working folders stay out of the way: dot folders, vendored code, and build output beside a `package.json`. Hide any other folder from its **⋯** menu, and see hidden ones again under **View options**.
 - A numbered run of 12 or more frames appears once, and plays.
 - Aseprite files play as they do in Aseprite, one named animation at a time if you like.
 - Drop files on the panel to add them to the project, up to 24 MiB each.
+
+## Clear out drafts
+
+Tries and test renders are what fills a disk. **Clean up drafts** shows what the project weighs, which drafts take the most, and which finished piece each of them led to.
+
+- Open one to see what is in it, or choose **Ask an agent what can go**. The agent finds out what is still needed and marks each one **Can go** or **Keep**. It cannot delete anything.
+- **Set aside** takes what you picked out of the project at once. If you miss something, **Put back** returns it. **Delete for good** frees the space.
+- What git keeps, and what changed in the last few minutes, stays where it is.
 
 ## Review a file
 
@@ -65,7 +77,7 @@ For anything it does not find, use **Add a command**. Godot runs from your `PATH
 
 ### Add MCP servers without filling up your threads
 
-An MCP server that loads in every thread takes up part of what the agent can keep in mind, used or not. One that loads **Only when needed** takes up none of it: agents know its name, look up the tool they need, and T3 Code starts it then. Servers you add from **Tools** begin that way, and you can change each one in the list.
+An MCP server that loads in every thread takes up part of what the agent can keep in mind, used or not. One that loads **Only when needed** takes up none of it: agents know its name, look up the tool they need, and the app starts it then. Servers you add from **Tools** begin that way, and you can change each one in the list.
 
 Agents need **Full access** to use a server that starts when needed, since you are not asked about each call.
 

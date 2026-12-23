@@ -169,7 +169,7 @@ const make = Effect.gen(function* () {
     function* (root: string) {
       const library = yield* libraries.open(root);
       // The first folders of a large project already say what it is.
-      yield* library.scanned.pipe(Effect.timeoutOption("3 seconds"));
+      yield* library.known.pipe(Effect.timeoutOption("3 seconds"));
       const { config } = yield* SubscriptionRef.get(library.state);
       const { counts } = library.index.list({
         directory: "",

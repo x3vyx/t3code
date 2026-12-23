@@ -90,12 +90,31 @@ export type GameAssetEntry = typeof GameAssetEntry.Type;
 export const GameAssetSort = Schema.Literals(["newest", "name", "size"]);
 export type GameAssetSort = typeof GameAssetSort.Type;
 
+/**
+ * `pieces` has a folder for each finished video, song, character or picture. `source` is what they
+ * are made from, and `drafts` what was made along the way.
+ */
+export const StudioFolderHolds = Schema.Literals(["pieces", "source", "drafts", "other"]);
+export type StudioFolderHolds = typeof StudioFolderHolds.Type;
+
+/** What someone who looked at a folder says about it. */
+export const StudioFolder = Schema.Struct({
+  path: GameStudioPath,
+  holds: Schema.optionalKey(StudioFolderHolds),
+  /** What is in it, and why it can go or has to stay. */
+  note: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(300))),
+  /** Whether the project does without it. */
+  canGo: Schema.optionalKey(Schema.Boolean),
+});
+export type StudioFolder = typeof StudioFolder.Type;
+
 export const GameAssetConfig = Schema.Struct({
   /** Folders left out of the library until hidden folders are shown. */
   hiddenDirs: Schema.optionalKey(Schema.Array(GameStudioPath)),
   importDir: Schema.optionalKey(GameStudioPath),
   /** The picture or video the app shows behind this project's chats. */
   scene: Schema.optionalKey(GameStudioPath),
+  folders: Schema.optionalKey(Schema.Array(StudioFolder).check(Schema.isMaxLength(500))),
 });
 export type GameAssetConfig = typeof GameAssetConfig.Type;
 

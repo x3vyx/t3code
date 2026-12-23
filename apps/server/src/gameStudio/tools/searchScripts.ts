@@ -33,7 +33,8 @@ const KEPT = 6;
 
 const literal = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 
-function mentions(modelFiles: ReadonlyMap<string, ReadonlySet<string>>) {
+/** Finds which tools a text names, by their ids. */
+export function toolMentions(modelFiles: ReadonlyMap<string, ReadonlySet<string>> = new Map()) {
   const tools: string[] = [];
   const sources: string[] = [];
   const add = (tool: string, source: string) => {
@@ -98,7 +99,7 @@ export async function searchScripts(
   modelFiles: ReadonlyMap<string, ReadonlySet<string>>,
   signal: AbortSignal,
 ): Promise<ReadonlyMap<string, ScriptUses>> {
-  const toolsIn = mentions(modelFiles);
+  const toolsIn = toolMentions(modelFiles);
   const uses = new Map<string, FoundScript[]>();
   for (const { name: project, path: root } of projects) {
     const queue = await scriptsOf(root, signal);

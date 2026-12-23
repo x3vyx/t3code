@@ -120,7 +120,7 @@ export const chatWork = Effect.gen(function* () {
   const mediaSince = Effect.fn("ChatWork.mediaSince")(
     function* (checkout: string, fromMs: number) {
       const library = yield* libraries.open(checkout);
-      yield* library.scanned.pipe(Effect.timeoutOption("5 seconds"));
+      yield* library.known.pipe(Effect.timeoutOption("5 seconds"));
       const { config } = yield* SubscriptionRef.get(library.state);
       return library.index
         .writtenSince(fromMs, config)
