@@ -1,15 +1,23 @@
 import { msg } from "gt-react";
-import { Gamepad2, Images, Waypoints, Wrench } from "lucide-react";
+import { Gamepad2, Images, ListChecks, Waypoints, Wrench } from "lucide-react";
 
 import type { RightPanelKind } from "~/rightPanelStore";
 
 export type StudioSurfaceKind = Extract<
   RightPanelKind,
-  "assets" | "game-server" | "canvas" | "studio-tools"
+  "studio-plan" | "assets" | "game-server" | "canvas" | "studio-tools"
 >;
 
 /** The Studio's tabs of the right panel. */
 export const STUDIO_SURFACES = {
+  "studio-plan": {
+    // oxlint-disable t3code/no-untranslated-copy -- fork-only copy stays out of the translation files
+    label: "Plan",
+    description: "See what the project needs, what is done and what your agents are making.",
+    // oxlint-enable t3code/no-untranslated-copy
+    icon: ListChecks,
+    shortcut: "K",
+  },
   assets: {
     label: msg("Assets"),
     description: msg("See the project's images, videos, sounds and 3D models."),
@@ -39,6 +47,7 @@ export const STUDIO_SURFACES = {
 } as const;
 
 const KINDS = [
+  "studio-plan",
   "assets",
   "game-server",
   "canvas",

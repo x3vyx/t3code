@@ -14,6 +14,8 @@ const VERDICTS: Readonly<Record<string, string>> = {
 
 /** What one finished Studio call found or saved, when its input and result tell. */
 export function studioToolLabel(input: Fields, output: Fields): string | undefined {
+  const did = textOf(output?.did);
+  if (did) return did;
   const tool = textOf(input?.tool);
   const server = textOf(input?.server);
   if (tool && server) return `Used ${server}: ${tool}`;

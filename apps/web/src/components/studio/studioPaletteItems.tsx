@@ -8,6 +8,22 @@ import { STUDIO_SURFACES } from "./studioSurfaces";
 
 const ROWS = [
   {
+    kind: "studio-plan",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork-only copy stays out of the translation files
+    title: "Show plan",
+    searchTerms: [
+      "plan",
+      "kanban",
+      "board",
+      "roadmap",
+      "to do",
+      "progress",
+      "missing",
+      "needs",
+      "studio",
+    ],
+  },
+  {
     kind: "assets",
     title: msg("Show assets"),
     searchTerms: [

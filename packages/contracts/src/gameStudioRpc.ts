@@ -57,6 +57,13 @@ import {
   GameStoryEvent,
 } from "./gameStudio.ts";
 import {
+  GameStudioPlanProgress,
+  GameStudioPlanState,
+  GameStudioPlanSubscribeInput,
+  GameStudioPlanUpdateInput,
+  GameStudioPlanUpdateResult,
+} from "./studioPlan.ts";
+import {
   GameStudioToolsSignInInput,
   GameStudioToolsSignInResult,
   GameStudioToolsSubscribeInput,
@@ -89,6 +96,9 @@ export const GAME_STUDIO_WS_METHODS = {
   gameStudioPlayStop: "gameStudio.play.stop",
   gameStudioPlaySaveConfig: "gameStudio.play.saveConfig",
   gameStudioPlaySubscribe: "gameStudio.play.subscribe",
+  gameStudioPlanSubscribe: "gameStudio.plan.subscribe",
+  gameStudioPlanProgressSubscribe: "gameStudio.plan.progress.subscribe",
+  gameStudioPlanUpdate: "gameStudio.plan.update",
   gameStudioToolsSubscribe: "gameStudio.tools.subscribe",
   gameStudioToolsUpdate: "gameStudio.tools.update",
   gameStudioToolsSignIn: "gameStudio.tools.signIn",
@@ -112,6 +122,7 @@ export const GAME_STUDIO_GUARDED_RPC_SCOPES = {
   [M.gameStudioPlayStart]: AuthTerminalOperateScope,
   [M.gameStudioPlayStop]: AuthTerminalOperateScope,
   [M.gameStudioPlaySaveConfig]: AuthTerminalOperateScope,
+  [M.gameStudioPlanUpdate]: AuthFilesystemWriteScope,
   [M.gameStudioToolsUpdate]: AuthFilesystemWriteScope,
   [M.gameStudioToolsSignIn]: AuthProvidersManageScope,
 } as const;
@@ -128,6 +139,8 @@ export const GAME_STUDIO_READ_RPC_SCOPES = {
   [M.gameStudioStorySubscribe]: AuthOrchestrationReadScope,
   [M.gameStudioPlayList]: AuthFilesystemReadScope,
   [M.gameStudioPlaySubscribe]: AuthTerminalReadScope,
+  [M.gameStudioPlanSubscribe]: AuthFilesystemReadScope,
+  [M.gameStudioPlanProgressSubscribe]: AuthFilesystemReadScope,
   [M.gameStudioToolsSubscribe]: AuthFilesystemReadScope,
 } as const;
 
@@ -253,6 +266,23 @@ export const GAME_STUDIO_RPCS = [
     success: GamePlayEvent,
     error,
     stream: true,
+  }),
+  Rpc.make(M.gameStudioPlanSubscribe, {
+    payload: GameStudioPlanSubscribeInput,
+    success: GameStudioPlanState,
+    error,
+    stream: true,
+  }),
+  Rpc.make(M.gameStudioPlanProgressSubscribe, {
+    payload: GameStudioPlanSubscribeInput,
+    success: GameStudioPlanProgress,
+    error,
+    stream: true,
+  }),
+  Rpc.make(M.gameStudioPlanUpdate, {
+    payload: GameStudioPlanUpdateInput,
+    success: GameStudioPlanUpdateResult,
+    error,
   }),
   Rpc.make(M.gameStudioToolsSubscribe, {
     payload: GameStudioToolsSubscribeInput,

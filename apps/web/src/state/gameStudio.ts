@@ -32,9 +32,9 @@ type StudioLibrary = Omit<StudioLibraryState, "media"> & {
 
 const EMPTY_REVIEWS: StudioLibraryState["reviews"] = new Map();
 
-export function useStudioLibrary(environmentId: EnvironmentId, cwd: string) {
+export function useStudioLibrary(environmentId: EnvironmentId, cwd: string | null) {
   const query = useEnvironmentQuery(
-    gameStudioEnvironment.library({ environmentId, input: { cwd } }),
+    cwd === null ? null : gameStudioEnvironment.library({ environmentId, input: { cwd } }),
   );
   const connection = usePreparedConnection(environmentId);
   const httpBaseUrl = connection._tag === "Some" ? connection.value.httpBaseUrl : null;

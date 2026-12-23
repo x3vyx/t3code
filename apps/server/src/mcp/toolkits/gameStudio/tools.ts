@@ -19,6 +19,7 @@ import {
   GameStudioReviewUpdateResult,
 } from "@t3tools/contracts/gameStudio";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { StudioPlanEdit } from "@t3tools/contracts/studioPlan";
 import {
   StudioComputer,
   StudioFind,
@@ -29,13 +30,17 @@ import {
   StudioToolId,
   StudioToolMethod,
 } from "@t3tools/contracts/studioTools";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 
+import * as ServerConfig from "../../../config.ts";
 import * as GameAssetsService from "../../../gameStudio/GameAssetsService.ts";
 import * as GameCanvasService from "../../../gameStudio/GameCanvasService.ts";
 import * as GamePlayService from "../../../gameStudio/GamePlayService.ts";
+import * as StudioPlans from "../../../gameStudio/plan/StudioPlans.ts";
 import * as StudioTools from "../../../gameStudio/tools/StudioTools.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
@@ -52,11 +57,15 @@ const shared = {
   failureMode: "return" as const,
   dependencies: [
     McpInvocationContext.McpInvocationContext,
+    FileSystem.FileSystem,
+    Path.Path,
     ThreadManagementService.ThreadManagementService,
     ProjectService.ProjectService,
+    ServerConfig.ServerConfig,
     GameCanvasService.GameCanvasService,
     GameAssetsService.GameAssetsService,
     GamePlayService.GamePlayService,
+    StudioPlans.StudioPlans,
     StudioTools.StudioTools,
   ],
 };
@@ -260,6 +269,62 @@ const StudioSaveFindTool = Tool.make("studio_save_find", {
   success: Schema.Struct({ findId: Schema.String }),
 }).annotate(Tool.Destructive, false);
 
+const StudioPlanReadTool = Tool.make("studio_plan_read", {
+  ...shared,
+  description:
+    "The project's plan: what it takes, what is made and what is missing. The app keeps it. For when the user asks about the plan.",
+  parameters: Schema.Struct({
+    show: Schema.optionalKey(
+      Schema.Literals(["now", "missing", "all"]).annotate({
+        description:
+          "now (default): the phase the project is in. missing: what was left behind in earlier ones. all: every step.",
+      }),
+    ),
+    find: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "One phase, table or step by its name, with all there is to know about it.",
+      }),
+    ),
+    cwd: OptionalCwd,
+  }),
+  success: Schema.Struct({ plan: Schema.String }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
+const { done, todo, review: toReview } = StudioPlanEdit.fields;
+
+const StudioPlanEditTool = Tool.make("studio_plan_edit", {
+  ...shared,
+  description:
+    "Change the project's plan when the user asks for that. The app itself marks what chats make. Each name is a step as studio_plan_read shows it, or some of its parts as `Step: Part, Part`.",
+  parameters: Schema.Struct({
+    done,
+    todo,
+    review: toReview.annotate({ description: "What waits for the user to look at it." }),
+    out: done.annotate({ description: "What this project does not need." }),
+    add: Schema.optionalKey(
+      Schema.Array(
+        Schema.Struct({
+          title: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+          milestone: Schema.optionalKey(Schema.String),
+          table: Schema.optionalKey(
+            Schema.String.annotate({ description: "For a new row, such as a character." }),
+          ),
+          why: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(400))),
+        }),
+      ).check(Schema.isMaxLength(60)),
+    ),
+    cwd: OptionalCwd,
+  }),
+  success: Schema.Struct({
+    /** What was finished, for the user who reads the chat. */
+    did: Schema.optionalKey(Schema.String),
+    problems: Schema.optionalKey(Schema.Array(Schema.String)),
+    now: Schema.String,
+  }),
+}).annotate(Tool.Destructive, false);
+
 const StudioCanvasListTool = Tool.make("studio_canvas_list", {
   ...shared,
   description: "List Game Studio canvas boards in the workspace.",
@@ -431,6 +496,8 @@ export const GameStudioToolkit = Toolkit.make(
   StudioSaveMethodTool,
   StudioSaveBestTool,
   StudioSaveFindTool,
+  StudioPlanReadTool,
+  StudioPlanEditTool,
   StudioCanvasListTool,
   StudioCanvasReadTool,
   StudioCanvasEditTool,

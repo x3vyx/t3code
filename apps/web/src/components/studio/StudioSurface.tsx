@@ -28,6 +28,7 @@ const PlayPanel = lazyPanel(async () => ({ default: (await import("./PlayPanel")
 const CanvasPanel = lazyPanel(async () => ({
   default: (await import("./canvas/CanvasPanel")).CanvasPanel,
 }));
+const PlanPanel = lazyPanel(async () => ({ default: (await import("./PlanPanel")).PlanPanel }));
 const ToolsPanel = lazyPanel(async () => ({ default: (await import("./ToolsPanel")).ToolsPanel }));
 
 /** What the Studio's tabs of the right panel show. */
@@ -86,6 +87,8 @@ export function StudioSurface({
           />
         ) : kind === "game-server" ? (
           <PlayPanel {...panel} workspaceRevision={workspaceRevision} />
+        ) : kind === "studio-plan" ? (
+          <PlanPanel {...panel} />
         ) : kind === "studio-tools" ? (
           <ToolsPanel {...panel} />
         ) : (

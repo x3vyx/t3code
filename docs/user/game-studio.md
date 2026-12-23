@@ -1,8 +1,23 @@
 # Game Studio
 
-See the images, videos, sounds, and 3D models your agents make as soon as they are made, say what to change on the file itself, follow how each version came about, run your games and pages, and keep track of the tools that make them, without leaving the thread.
+See everything a project takes and how far it is, look at the images, videos, sounds, and 3D models your agents make as soon as they are made, say what to change on the file itself, follow how each version came about, run your games and pages, and keep track of the tools that make them, without leaving the thread.
 
-Open **Assets**, **Games**, **Canvas**, or **Tools** from the buttons at the top of a project thread, or from the command palette. They open wide, and the width you drag them to is kept for every thread.
+Open **Plan**, **Assets**, **Games**, **Canvas**, or **Tools** from the buttons at the top of a project thread, or from the command palette. They open wide, and the width you drag them to is kept for every thread.
+
+## See everything a project takes
+
+**Plan** is the roadmap of a game, an app, a video, or a song, from the first idea to after the release: what is done, what is being made now, what comes next, and what is still missing. There is nothing to fill in. Ask for what you want in a thread, such as "make a racing game with cats". The app writes down all that such a game takes, and marks what each thread makes as it goes.
+
+Your agents know nothing of it, and it takes up no room in their threads. The app reads what was asked for and made with your [text generation model](./text-generation.md).
+
+- **Roadmap** has the milestones in a line, with how far each one is. Below it is what agents make now, what waits for your review, and the tasks of the milestone the project is in. Choose another milestone to see what it is for and what it takes.
+- **Content** has what each character, level, screen, or video needs, with what is missing in red.
+- **Board** has the same tasks by how far they are. Drop a card on **In progress** to write the request for it.
+- For a project that is already under way, choose **Scan project**. The app reads its files, and marks what is there and what is missing.
+- Something small gets a short plan. **Plan the full production** adds what a finished game takes, such as more content, testing with players, a store page, and a launch.
+- What no agent can do, such as asking a friend to play, stands under **Only you can do this**.
+- What the project does without is **Out of scope**, where you can bring it back.
+- Every thread of the project works on the same plan. To keep it by hand, turn off **Update automatically** in its **⋯** menu.
 
 ## Find what was made
 

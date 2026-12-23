@@ -37,6 +37,8 @@
     "./gameStudio": "./src/gameStudio.ts",
     "./gameStudioRpc": "./src/gameStudioRpc.ts",
     "./studioTools": "./src/studioTools.ts",
+    "./studioPlan": "./src/studioPlan.ts",
+    "./studioPlanProgress": "./src/studioPlanProgress.ts",
     "./git": "./src/git.ts",
     "./guestShare": "./src/guestShare.ts",
     "./guestStream": "./src/guestStream.ts",

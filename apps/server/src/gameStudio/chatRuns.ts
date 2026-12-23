@@ -272,7 +272,17 @@ export const chatRuns = Effect.gen(function* () {
     Effect.mapError((cause) => studioFailure("readChat", cause)),
   );
 
+  /** What was asked in each of these turns. */
+  const asks = Effect.fn("ChatRuns.asks")(
+    function* (runIds: ReadonlyArray<string>) {
+      const messages = groupByRun((yield* messagesOf(runIds)).filter(isAsk));
+      return new Map([...messages].map(([id, rows]) => [id, rows.map(toAsk)]));
+    },
+    Effect.mapError((cause) => studioFailure("readChat", cause)),
+  );
+
   return {
+    asks: (runIds: ReadonlyArray<string>) => asks(runIds).pipe(NodeSqliteClient.readOnly),
     heads: (threadId: string, from: number, limit: number) =>
       heads(threadId, from, limit).pipe(NodeSqliteClient.readOnly),
     read: (threadId: string, root: string, wanted: ReadonlyArray<RunHead>) =>

@@ -27,7 +27,10 @@ export function usePlay(environmentId: EnvironmentId, cwd: string) {
     canRun: useAtomValue(studio.startPlay.permissionAtom(environmentId)),
     error: failure || error,
     /** Returns what runs once it does, or null when it could not start. */
-    start: async ({ id }: GamePlayTarget, restart = false): Promise<GamePlaySession | null> => {
+    start: async (
+      { id }: Pick<GamePlayTarget, "id">,
+      restart = false,
+    ): Promise<GamePlaySession | null> => {
       setFailure("");
       const result = await startPlay({
         environmentId,

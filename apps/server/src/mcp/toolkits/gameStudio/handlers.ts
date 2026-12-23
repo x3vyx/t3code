@@ -3,10 +3,14 @@ import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 
 import * as GameAssetsService from "../../../gameStudio/GameAssetsService.ts";
 import * as GameCanvasService from "../../../gameStudio/GameCanvasService.ts";
 import * as GamePlayService from "../../../gameStudio/GamePlayService.ts";
+import { describeChange, describeNow, describePlan } from "../../../gameStudio/plan/agentPlan.ts";
+import { projectCheck } from "../../../gameStudio/plan/projectCheck.ts";
+import * as StudioPlans from "../../../gameStudio/plan/StudioPlans.ts";
 import { describeGuide } from "../../../gameStudio/tools/agentGuide.ts";
 import * as StudioTools from "../../../gameStudio/tools/StudioTools.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
@@ -30,9 +34,13 @@ const mapStudioError = (error: GameStudioError) =>
 
 const resolveWorkspaceCwd = Effect.fn("GameStudioMcp.resolveWorkspaceCwd")(function* (
   explicitCwd: string | undefined,
+  /** Whether every checkout of the project has it in common. */
+  options?: { readonly shared: boolean },
 ) {
-  if (explicitCwd !== undefined) return explicitCwd;
+  const path = yield* Path.Path;
   const scope = yield* McpInvocationContext.McpInvocationContext;
+  const isWhole = explicitCwd !== undefined && path.isAbsolute(explicitCwd);
+  if (isWhole && !(options?.shared && scope.thread)) return explicitCwd;
   if (scope.thread === undefined) {
     return yield* new OrchestratorMcpFailure({
       code: "invalid_request",
@@ -49,7 +57,9 @@ const resolveWorkspaceCwd = Effect.fn("GameStudioMcp.resolveWorkspaceCwd")(funct
       message: "The calling thread was not found.",
     });
   }
-  if (shell.worktreePath) return shell.worktreePath;
+  const inCheckout = (checkout: string) =>
+    explicitCwd === undefined ? checkout : path.resolve(checkout, explicitCwd);
+  if (shell.worktreePath && !options?.shared) return inCheckout(shell.worktreePath);
   const projects = yield* ProjectService.ProjectService;
   const project = yield* projects.getById(shell.projectId).pipe(Effect.mapError(unavailable));
   if (Option.isNone(project)) {
@@ -58,7 +68,15 @@ const resolveWorkspaceCwd = Effect.fn("GameStudioMcp.resolveWorkspaceCwd")(funct
       message: "The calling thread's project was not found.",
     });
   }
-  return project.value.workspaceRoot;
+  const { workspaceRoot } = project.value;
+  const checkout = shell.worktreePath ?? workspaceRoot;
+  const wanted = inCheckout(checkout);
+  if (!options?.shared) return wanted;
+  // An agent names the checkout it works in, or a folder of it, and means the project.
+  const within = path.relative(checkout, wanted);
+  if (path.isAbsolute(within) || within.split(path.sep)[0] === "..") return wanted;
+  const isProject = yield* projectCheck;
+  return (yield* isProject(workspaceRoot)) ? workspaceRoot : checkout;
 });
 
 function stampAgentAuthor(ops: ReadonlyArray<GameCanvasOp>): ReadonlyArray<GameCanvasOp> {
@@ -134,6 +152,63 @@ const handlers = {
       Effect.gen(function* () {
         const studio = yield* StudioTools.StudioTools;
         return yield* studio.saveFind(input).pipe(Effect.mapError(mapStudioError));
+      }),
+    { linkedCallers: "allowed" },
+  ),
+  studio_plan_read: McpToolAccess.reads(({ cwd: explicitCwd, ...query }) =>
+    Effect.gen(function* () {
+      const cwd = yield* resolveWorkspaceCwd(explicitCwd, { shared: true });
+      const { thread } = yield* McpInvocationContext.McpInvocationContext;
+      const threads = yield* ThreadManagementService.ThreadManagementService;
+      const plans = yield* StudioPlans.StudioPlans;
+      const plan = yield* plans.read(cwd).pipe(Effect.mapError(mapStudioError));
+      const makers = new Set(
+        (plan?.steps ?? []).flatMap(({ status, threadId }) =>
+          status === "making" && threadId ? [threadId] : [],
+        ),
+      );
+      const chats = new Map(
+        yield* Effect.forEach(makers, (threadId) =>
+          threads.getThreadShell(threadId).pipe(
+            Effect.orElseSucceed(() => null),
+            Effect.map((shell): [string, string] => [
+              threadId,
+              threadId === thread?.threadId
+                ? "in this chat"
+                : shell?.activeRunId
+                  ? "another chat is on it"
+                  : "another chat began it and stopped",
+            ]),
+          ),
+        ),
+      );
+      return {
+        plan: describePlan(plan, query, ({ threadId }) => threadId && chats.get(threadId)),
+      };
+    }),
+  ),
+  studio_plan_edit: McpToolAccess.writes(
+    ({ cwd: explicitCwd, out = [], add = [], ...marks }) =>
+      Effect.gen(function* () {
+        const cwd = yield* resolveWorkspaceCwd(explicitCwd, { shared: true });
+        const { thread } = yield* McpInvocationContext.McpInvocationContext;
+        const plans = yield* StudioPlans.StudioPlans;
+        const steps = [
+          ...out.map((id) => ({ id, status: "notNeeded" as const })),
+          ...add.map(({ milestone, ...step }) => ({
+            ...step,
+            ...(milestone ? { phase: milestone } : {}),
+          })),
+        ];
+        const { before, plan, problems } = yield* plans
+          .editAsAgent({ cwd, edit: { ...marks, steps }, threadId: thread?.threadId })
+          .pipe(Effect.mapError(mapStudioError));
+        const did = describeChange(before, plan);
+        return {
+          ...(did ? { did } : {}),
+          ...(problems.length > 0 ? { problems } : {}),
+          now: describeNow(plan),
+        };
       }),
     { linkedCallers: "allowed" },
   ),

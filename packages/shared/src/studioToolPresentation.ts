@@ -13,6 +13,10 @@ export const STUDIO_TOOL_DEFINITIONS = {
   studio_save_method: studio("Save", "Saving", "Saved", "how to use a tool"),
   studio_save_best: studio("Save", "Saving", "Saved", "the best tool for a job"),
   studio_save_find: studio("Judge", "Judging", "Judged", "a tool on the web"),
+  // Only in chats from before the app wrote plans itself.
+  studio_plan_start: studio("Write", "Writing", "Wrote", "the project's plan"),
+  studio_plan_read: studio("Read", "Reading", "Read", "the project's plan"),
+  studio_plan_edit: studio("Update", "Updating", "Updated", "the project's plan"),
   studio_canvas_list: studio("List", "Listing", "Listed", "canvases"),
   studio_canvas_read: studio("Read", "Reading", "Read", "a canvas"),
   studio_canvas_edit: studio("Edit", "Editing", "Edited", "a canvas"),

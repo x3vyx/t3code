@@ -225,6 +225,21 @@ export function createGameStudioEnvironmentAtoms<R, E>(
       tag: WS_METHODS.gameStudioPlaySaveConfig,
     }),
 
+    plan: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:game-studio:plan",
+      tag: WS_METHODS.gameStudioPlanSubscribe,
+      idleTtlMs: 60_000,
+    }),
+    planProgress: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:game-studio:plan:progress",
+      tag: WS_METHODS.gameStudioPlanProgressSubscribe,
+      idleTtlMs: 60_000,
+    }),
+    updatePlan: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:game-studio:plan:update",
+      tag: WS_METHODS.gameStudioPlanUpdate,
+    }),
+
     tools: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:game-studio:tools",
       tag: WS_METHODS.gameStudioToolsSubscribe,

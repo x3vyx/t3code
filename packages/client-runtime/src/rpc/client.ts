@@ -89,6 +89,8 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.gameStudioSceneSubscribe
   | typeof WS_METHODS.gameStudioStorySubscribe
   | typeof WS_METHODS.gameStudioPlaySubscribe
+  | typeof WS_METHODS.gameStudioPlanSubscribe
+  | typeof WS_METHODS.gameStudioPlanProgressSubscribe
   | typeof WS_METHODS.gameStudioToolsSubscribe
   | typeof WS_METHODS.subscribeDeviceState
   | typeof WS_METHODS.subscribeResourceTelemetry
