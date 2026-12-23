@@ -1,59 +1,78 @@
+<div align="center">
+
+<img src=".github/images/icon.png" width="88" alt="">
+
 # X3 Studio
 
-An unofficial fork based on the [T3 Code source code](https://github.com/pingdotgg/t3code), for making games, pictures, and videos with coding agents. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. For the official app, go to [t3.codes](https://t3.codes).
+**Make games, videos, music and art with coding agents, and always know what you have.**
 
-[Download for Windows](https://github.com/x3vyx/t3code/releases). The installed app updates itself.
+[Download for Windows](https://github.com/x3vyx/t3code/releases) &nbsp;·&nbsp; [Guide](https://github.com/x3vyx/t3code/blob/feat/minimize-to-tray/docs/user/game-studio.md) &nbsp;·&nbsp; [Share an idea](https://github.com/x3vyx/t3code/discussions) &nbsp;·&nbsp; [Report a problem](https://github.com/x3vyx/t3code/issues)
 
-What it adds:
+</div>
 
-- **Assets**: every picture, video, sound, and 3D model of a project as it is made, with notes and approvals the agents can read, and versions side by side.
-- **Canvas**: a chat drawn as a map, each request connected to the version it came from.
-- **Games**: run Godot projects, web pages, and Windows games from the chat, and hand their errors to the agent.
-- **Scenes**: a project's own best picture or video moment behind its chats, with colors to match.
-- **Tray**: closing the window keeps the agents running, and the app can start hidden when you sign in to Windows.
+![A chat about a night drive video, with the finished pieces of the project beside it](.github/images/pieces.webp)
 
-The [guide](https://github.com/x3vyx/t3code/blob/feat/minimize-to-tray/docs/user/game-studio.md) covers the first four.
+You ask, and an agent makes it. A month later there are forty chats, nine songs, three versions of every character and a hundred gigabytes of test renders, and nobody knows which file was the good one.
 
-## How it is built
+X3 Studio keeps all of that in order, right beside your chats. It runs the agents you already have: Codex, Claude Code, Cursor, OpenCode and more, with your own subscription.
 
-This branch only holds the automation. The code is on [`feat/minimize-to-tray`](https://github.com/x3vyx/t3code/tree/feat/minimize-to-tray), as a few commits on top of upstream `main`.
+> **This is an unofficial fork**, based on the [T3 Code source code](https://github.com/pingdotgg/t3code). It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. For the official app, go to [t3.codes](https://t3.codes).
 
-Every half hour, `fork-nightly-poll.yml` looks for a new upstream nightly. GitHub runs this repo's schedules 8 to 13 hours late, so the poll does not rely on them: its last job waits 30 minutes in the `poll-delay` environment (a wait timer, which uses no runner) and then starts the workflow again. The schedule is only there to restart that chain if it breaks; a run that finds another one already waiting stops. A build that failed is not retried until upstream ships a newer nightly or `feat/minimize-to-tray` changes. To stop the chain, cancel the waiting run and disable the workflow.
+## Every piece in one place
 
-When there is a new nightly, the poll starts `fork-nightly.yml`, which applies those commits, builds the Windows installer, tests the packaged app, installs it on top of the last release, and publishes a prerelease. Then it deletes every older release, so only the newest is kept. The installed app picks it up through its normal updater.
+**Assets** opens with what is finished: every video, song, character and picture. Open one to see its final version, the ones before it, and how it was made, with what you asked for in which chat. Like it? **Make another one like this** starts the next one.
 
-## What the branch carries
+![A finished video with its three versions and the requests that led to them](.github/images/piece.webp)
 
-The workflow cherry-picks every commit the branch has ahead of upstream `main`, oldest first. The first one is the tray and must apply, or the run fails. A later one that conflicts is left out: the build is still published, with "(partial)" in the release title and the missing commit named in the notes.
+## The whole plan, written for you
 
-Keep one commit per feature, tray first, and amend changes into the commit they belong to. A commit must build without the ones after it. Keep new code in fork-only files and touch upstream's files with one-line hooks, so upstream's changes rarely conflict.
+Ask for a game and the agent makes a game. It also writes down everything such a game takes, from the first idea to its store page, and keeps that up to date while it works. You see how far it is, what is missing, and what waits for your eye.
 
-- **Tray** (commit 1): `CloseToTray.ts`, `DesktopTray.ts`, `CloseToTraySettingsRow.tsx`.
-- **Bootstrap timeout** (commit 2): `apps/server/src/bootstrap.ts` waits 30 s instead of 1 s for the desktop bootstrap envelope. With 1 s, a slow cold start made the server come up in web mode, and the desktop failed with "Failed to create the local desktop bearer session". If that error shows up, quit from the tray icon and reopen. Reported upstream in [#17367](https://github.com/pingdotgg/t3code/issues/17367#issuecomment-6850165045); drop this commit once upstream ships its own fix.
-- **Start in the tray** (commit 3): "Start with Windows" in Settings → General, off by default. The app registers itself to launch at Windows sign-in with `--start-in-tray`, and that launch stays hidden until the app is opened. `StartInTray.ts`, `StartInTraySettingsRow.tsx`.
-- **Studio** (commit 4): Assets, Games, Canvas, and their agent tools. `apps/server/src/gameStudio/`, `packages/contracts/src/gameStudio.ts`, and the panels in `apps/web`.
-- **Manual update checks** (commit 5): the sidebar keeps its "check for updates" button on nightly builds. One line in `SidebarUpdatePill.tsx`.
-- **Scenes** (commit 6): the server side is in `apps/server/src/gameStudio/`, the client side in `apps/web/src/scene/`.
-- **Brand** (commit 7): the name, the wordmark, and the icons. The name is swapped while the apps are built, by `scripts/lib/app-name.ts`, so upstream's source, translations, and tests stay as they are. The program file is still called `T3 Code (Nightly).exe` and the installer `T3-Code-….exe`, because pins, the sign-in entry, and updates point at them. T3 Tools, Inc.'s [trademark policy](https://github.com/pingdotgg/t3code/blob/main/TRADEMARK.md) asks forks for their own branding.
+![The plan of a small game, with each step and how far it is](.github/images/plan.webp)
 
-## When the nightly fails or comes out partial
+## A chat you can look at
 
-The usual cause is a cherry-pick conflict because upstream touched a line next to one of the hooks. A run that fails in a later step is a change in upstream's build instead: read the failed step first. A failed run means the tray commit conflicted (`gh run view <id> -R x3vyx/t3code --log-failed`); a "(partial)" release names the commit that was left out. Either way, in a checkout of `feat/minimize-to-tray`:
+**Canvas** draws a chat as a map: each thing you asked for, and what came of it. Hold two versions side by side, or draw on a picture to say what to change.
 
-```sh
-git fetch upstream --tags
-git rebase upstream/main            # resolve keeping upstream's side plus the fork's hook
-pnpm install                        # upstream's lockfile moves; stale node_modules fails typecheck
-vp run check:changed
-git push --force-with-lease=feat/minimize-to-tray:<old-sha> origin feat/minimize-to-tray
-gh workflow run "Fork nightly" -R x3vyx/t3code --ref fork-automation
-```
+![A chat as a map, from the first request to the cover of the game](.github/images/canvas.webp)
 
-The workflow skips a nightly tag that already has a release here. To build it again with changed fork commits, run with `-f force=true`, which gives the release the next build number. To try a build without publishing, add `-f publish=false`.
+## Play it right there
 
-## Good to know
+**Games** finds what you can play in a project. Web games open right beside the chat, Godot projects and Windows games in their own window. When something breaks, one click sends the error to the agent.
 
-- The native Windows build packs more files than upstream's own file-count guard allows, so the workflow raises the guard and leaves the server compile cache out of the count.
-- Upstream fused off Node inspector flags in packaged builds (#43039), which Playwright needs to drive the app. The packaged-app test runs on a copy with that one fuse turned back on (`enable-inspect-fuse.cjs`); the published installer keeps it off.
-- On Windows, `vp run check:changed` fails on a few of upstream's own tests that compare POSIX paths (`DesktopWindow.test.ts`, `DesktopUpdates.test.ts`). They are unrelated to the fork.
-- The run's checkout cleanup logs a `git` exit code 128 annotation. It does not fail the run and was not investigated.
+![The game running beside the chat that made it](.github/images/games.webp)
+
+## Your disk back
+
+**Clean up** shows what a project weighs, which drafts take the most, and which finished piece each of them led to. Set them aside, see that nothing is missing, then delete them. Only you can do that: agents have no tool for it.
+
+![Drafts of a project by size, each with the piece it led to](.github/images/clean-up.webp)
+
+## And also
+
+- **Tools** knows the programs, AI models and services on your computer, so an agent uses the right one instead of the first one it thinks of. Paste a link you found, and it tells you if it is worth it.
+- **Your project behind your chats**: its best picture becomes the backdrop, and the app takes its colors.
+- **Notes and approvals** on any picture, or on one second of a video. The agents read them.
+- **In the tray**: close the window and the agents keep working. It can start hidden with Windows, too.
+
+*Everything in these pictures is a demo that an agent made for this page.*
+
+## Get it
+
+1. Take the `.exe` from the [newest release](https://github.com/x3vyx/t3code/releases). It is for Windows 10 and 11, 64-bit.
+2. The installer is not signed, so Windows may warn you. Choose **More info**, then **Run anyway**.
+3. Open it, choose your agent and a folder, and ask for something.
+
+It updates itself, and a new version follows every nightly of T3 Code. There is no build for macOS and Linux yet. The code should run there, but nobody has tried: [be the first](BUILDING.md#run-it-from-source).
+
+## Make it better with us
+
+X3 Studio is new, and it is for people who make things. What is still in your way?
+
+- **Ideas**, and tools or models more people should know: [Discussions](https://github.com/x3vyx/t3code/discussions).
+- **Something broke**: [Issues](https://github.com/x3vyx/t3code/issues). A picture helps.
+- **Code**: branch off [`feat/minimize-to-tray`](https://github.com/x3vyx/t3code/tree/feat/minimize-to-tray) and open a pull request against it. [How it is built](BUILDING.md) says how that branch works.
+
+## License
+
+[MIT](https://github.com/x3vyx/t3code/blob/feat/minimize-to-tray/LICENSE), like the code it is based on. The chats, the agents and everything around them come from T3 Code and the people who make it.

@@ -1,0 +1,21 @@
+name: Something broke
+description: X3 Studio does not do what it should
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you saw, and what you expected. A picture or a short video helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It is in Settings → About.
+      placeholder: 0.1.18-nightly.20261223.6658
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      placeholder: Codex, Claude Code, …
