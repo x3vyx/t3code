@@ -234,10 +234,16 @@ jobs:
           VERSION: ${{ steps.nightly.outputs.version }}
           PARTIAL: ${{ steps.tray.outputs.partial }}
         run: |
-          gh release create "$TAG" release-fork/T3-Code-*-x64.exe release-fork/T3-Code-*-x64.exe.blockmap release-fork/nightly.yml \
-            -R "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --prerelease --latest=false \
-            --title "X3 Studio $VERSION$PARTIAL" \
-            --notes-file "$RUNNER_TEMP/fork-notes.md"
+          # GitHub sometimes fails to take a release. That should not cost the whole build.
+          for try in 1 2 3 4 5; do
+            gh release create "$TAG" release-fork/T3-Code-*-x64.exe release-fork/T3-Code-*-x64.exe.blockmap release-fork/nightly.yml \
+              -R "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --prerelease --latest=false \
+              --title "X3 Studio $VERSION$PARTIAL" \
+              --notes-file "$RUNNER_TEMP/fork-notes.md" && exit 0
+            gh release delete "$TAG" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+            sleep $((try * 30))
+          done
+          exit 1
 
       - name: Remove old releases
         if: steps.nightly.outputs.skip != 'true' && (github.event_name == 'schedule' || inputs.publish)
