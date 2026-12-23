@@ -220,6 +220,9 @@ describe("SidebarChromeFooter at the narrowest sidebar", () => {
     ["one update button", "up-to-date", 6],
     ["the manual update notice and Update everything", "manual", 7],
   ] as const)("keeps every button inside with %s", async (_, status, count) => {
+    const hiddenEntries = "t3code.hiddenNavigationEntries";
+    localStorage.setItem(hiddenEntries, "[]");
+    using _entries = { [Symbol.dispose]: () => localStorage.removeItem(hiddenEntries) };
     await page.viewport(1280, 800);
     setup({ ...nightlyUpdate([]), status }, { hasUpdates: true });
     await using screen = await render(

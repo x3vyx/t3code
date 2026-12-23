@@ -39,7 +39,7 @@ function WorkspaceSceneMenu({ threadRef, ...workspace }: SceneWorkspace) {
   const motion = useSceneMotion();
   const path = scene?.picture?.path;
   return (
-    <SidebarMenuItem className="shrink-0">
+    <SidebarMenuItem className="min-w-0 *:max-w-full">
       <Menu>
         <SharedTooltipTrigger
           render={<MenuTrigger render={<SidebarMenuButton aria-label={gt`Scene`} size="icon" />} />}

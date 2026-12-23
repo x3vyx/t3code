@@ -90,6 +90,8 @@ With the **X3 Studio** theme, the best a project has made so far stands behind i
 - Videos play slowly and pictures drift, but only while you use the app. Turn **Motion** off in the same menu.
 - For a plain background, choose another theme in **Settings → Appearance**.
 
+**Pull requests** and **Issues** start hidden in the sidebar. If you work on GitHub, turn them on under **Settings → General → Navigation entries**.
+
 ## Requirements
 
 Install [ffmpeg](https://ffmpeg.org) on the computer that runs the project. Without it, videos and sounds still play, but have no covers or waveforms, formats a browser cannot draw, such as PSD and TIFF, are not shown, and chats have only light behind them.

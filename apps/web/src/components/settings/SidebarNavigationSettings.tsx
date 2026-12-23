@@ -40,6 +40,7 @@ export function SidebarNavigationSettings() {
         hidden.length > 0 ? (
           <SettingResetButton
             ariaLabel={gt`Show all navigation entries`}
+            tooltip={gt`Show all navigation entries`}
             onClick={() => setHidden([])}
           />
         ) : null
