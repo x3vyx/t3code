@@ -15,7 +15,7 @@ describe("thread details items", () => {
       items: { usage: false },
       usage: false,
       context: true,
-      repositories: true,
+      repositories: false,
     },
     {
       legacy: false,
@@ -33,8 +33,8 @@ describe("thread details items", () => {
     expect(visibility.context).toBe(row.context);
     expect(visibility.servers).toBe(true);
     expect(visibility.gitActions).toBe(false);
-    expect(visibility.branch).toBe(true);
-    expect(visibility.changes).toBe(true);
+    expect(visibility.branch).toBe(false);
+    expect(visibility.changes).toBe(false);
     expect(visibility.repositories).toBe(row.repositories);
   });
 
@@ -68,6 +68,7 @@ describe("thread details items", () => {
       "workspace",
       "openIn",
       "scripts",
+      "made",
       "branch",
       "git",
       "repositories",

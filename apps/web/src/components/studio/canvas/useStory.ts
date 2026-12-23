@@ -13,7 +13,12 @@ const MOST_TURNS = 2_000;
 const NO_STEPS: ReadonlyArray<GameStoryStep> = [];
 
 /** What a chat asked for and what came of it, kept up to date. */
-export function useStory(threadRef: ScopedThreadRef, cwd: string, isShown: boolean) {
+export function useStory(
+  threadRef: ScopedThreadRef,
+  cwd: string,
+  isShown: boolean,
+  firstTurns = FIRST_TURNS,
+) {
   const { environmentId, threadId } = threadRef;
   // Asked about a chat that is not sent yet, the server would take it for deleted.
   const waitForShell = useComposerDraftStore(
@@ -22,7 +27,7 @@ export function useStory(threadRef: ScopedThreadRef, cwd: string, isShown: boole
   const shellExists = useQuietThreadShell(threadRef) !== null;
   const isAsked =
     isShown && resolveThreadDetailRef(threadRef, { shellExists, waitForShell }) !== null;
-  const [limit, setLimit] = useState(FIRST_TURNS);
+  const [limit, setLimit] = useState(firstTurns);
   const { data, error } = useEnvironmentQuery(
     isAsked ? studio.story({ environmentId, input: { cwd, threadId, limit } }) : null,
   );

@@ -9,6 +9,7 @@ import { BackgroundThreadContext } from "./backgroundThread";
 import type { FileManagerAction } from "./OpenInPicker.logic";
 import { OPEN_FAVORITE_EDITOR_ATTRIBUTE } from "./OpenInPickerShortcut";
 import { usePreferredEditor } from "../../editorPreferences";
+import { OPEN_PROJECT_FOLDER } from "../studio/details/detailsCopy";
 import { editorLabelForPlatform } from "../../editorLabels";
 import type { MessageResolver } from "../../i18n/messages";
 import {
@@ -142,7 +143,9 @@ export const OpenInPicker = memo(function OpenInPicker({
   const primaryOption = options.find(({ value }) => value === preferredEditor) ?? null;
   const primaryLabel = isPanel
     ? primaryOption
-      ? gt`Open in ${{ editor: primaryOption.label }}`
+      ? primaryOption.value === "file-manager"
+        ? OPEN_PROJECT_FOLDER
+        : gt`Open in ${{ editor: primaryOption.label }}`
       : gt`Open in editor`
     : gt({ context: "verb, opens the project in the preferred editor" })`Open`;
 

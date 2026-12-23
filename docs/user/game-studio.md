@@ -2,7 +2,7 @@
 
 See everything a project takes and how far it is, find each finished video, song, or character with all of its versions, look at the images, videos, sounds, and 3D models your agents make as soon as they are made, say what to change on the file itself, follow how each version came about, run your games and pages, and keep track of the tools that make them, without leaving the thread.
 
-Open **Plan**, **Assets**, **Games**, **Canvas**, or **Tools** from the buttons at the top of a project thread, or from the command palette. They open wide, and the width you drag them to is kept for every thread.
+Open **Plan**, **Assets**, **Games**, **Canvas**, or **Tools** from the buttons at the top of a thread, or from the command palette. They open wide, and the width you drag them to is kept for every thread. A thread without a project is on its own: it shows only what it made itself.
 
 ## See everything a project takes
 
@@ -91,7 +91,12 @@ With the **X3 Studio** theme, the best a project has made so far stands behind i
 - For a plain background, choose another theme in **Settings → Appearance**.
 - The chat stays in the middle of the window, and moves only when a panel on the right needs the room.
 
-**Pull requests** and **Issues** start hidden in the sidebar. If you work on GitHub, turn them on under **Settings → General → Navigation entries**.
+The card beside a chat opens the project's folder and shows the newest pictures, videos, and sounds the chat made. Click one to see it large, or **See all** for the whole story in the **Canvas**.
+
+What only programmers need starts hidden:
+
+- **Pull requests** and **Issues** in the sidebar. Turn them on under **Settings → General → Navigation entries**.
+- The branch, changes, checkout, and scripts of a project on the card beside a chat. Right-click the card, or go to **Settings → Appearance → Thread details**.
 
 ## Requirements
 

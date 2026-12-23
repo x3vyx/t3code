@@ -27,6 +27,7 @@ import {
   type ThreadDetailsUsageInput,
 } from "./ThreadDetailsUsage";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
+import { MadeInChat } from "../studio/details/MadeInChat";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import {
@@ -110,7 +111,12 @@ const scratchWorkspaceRootAtomFamily = Atom.family((environmentId: EnvironmentId
 );
 
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
-  const visible = useClientSettings(resolveThreadDetailsVisibility);
+  const chosen = useClientSettings(resolveThreadDetailsVisibility);
+  // With one computer there is nothing to tell apart.
+  const visible = {
+    ...chosen,
+    environment: chosen.environment && props.availableEnvironments.length > 1,
+  };
   const order = useClientSettings(resolveThreadDetailsOrder);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const t3File = useT3ProjectFileState(
@@ -271,6 +277,15 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 onAddScript={props.onAddProjectScript}
                 onUpdateScript={props.onUpdateProjectScript}
                 onDeleteScript={props.onDeleteProjectScript}
+              />
+            ) : null,
+          made:
+            density === "full" && !props.draftId && visible.made && props.gitCwd ? (
+              <MadeInChat
+                key={props.threadId}
+                environmentId={props.environmentId}
+                threadId={props.threadId}
+                cwd={props.gitCwd}
               />
             ) : null,
           branch:
