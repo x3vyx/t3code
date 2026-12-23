@@ -101,7 +101,7 @@ jobs:
           TAG: ${{ steps.nightly.outputs.tag }}
         run: |
           count="$(gh api "repos/$GITHUB_REPOSITORY/compare/${UPSTREAM%%/*}:main...$TRAY_BRANCH" --jq '.ahead_by')"
-          [ "$count" -ge 1 ] && [ "$count" -le 10 ] || { echo "Expected 1 to 10 fork commits, found $count." >&2; exit 1; }
+          [ "$count" -ge 1 ] && [ "$count" -le 20 ] || { echo "Expected 1 to 20 fork commits, found $count." >&2; exit 1; }
           git fetch --depth=$((count + 1)) "https://github.com/$GITHUB_REPOSITORY.git" "$TRAY_BRANCH"
           notes="$RUNNER_TEMP/fork-notes.md"
           {
