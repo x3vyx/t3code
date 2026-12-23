@@ -24,11 +24,11 @@ X3 Studio keeps all of that in order, right beside your chats. It runs the agent
 
 ![A finished video with its three versions and the requests that led to them](.github/images/piece.webp)
 
-## The whole plan, written for you
+## The whole roadmap, kept for you
 
-Ask for a game and the agent makes a game. It also writes down everything such a game takes, from the first idea to its store page, and keeps that up to date while it works. You see how far it is, what is missing, and what waits for your eye.
+Ask for a game, and the agent makes the game. Meanwhile the app works out everything such a game takes, from the first prototype to the day it ships, and keeps the roadmap up to date as the work goes on: what is done, what is next, what is missing, and what waits for your review. Nobody has to write it, not even the agent.
 
-![The plan of a small game, with each step and how far it is](.github/images/plan.webp)
+![The roadmap of a small game, from concept to post-launch, with what an agent makes right now](.github/images/plan.webp)
 
 ## A chat you can look at
 
