@@ -1,6 +1,6 @@
 # How X3 Studio is built
 
-This branch only holds the automation. The code is on [`feat/minimize-to-tray`](https://github.com/x3vyx/t3code/tree/feat/minimize-to-tray), as a few commits on top of the `main` branch of [T3 Code](https://github.com/pingdotgg/t3code), which this page calls upstream.
+This branch only holds the automation. The code is on [`feat/minimize-to-tray`](https://github.com/x3vyx/x3studio/tree/feat/minimize-to-tray), as a few commits on top of the `main` branch of [T3 Code](https://github.com/pingdotgg/t3code), which this page calls upstream.
 
 Every half hour, `fork-nightly-poll.yml` looks for a new upstream nightly. GitHub runs this repo's schedules 8 to 13 hours late, so the poll does not rely on them: its last job waits 30 minutes in the `poll-delay` environment (a wait timer, which uses no runner) and then starts the workflow again. The schedule is only there to restart that chain if it breaks; a run that finds another one already waiting stops. A build that failed is not retried until upstream ships a newer nightly or `feat/minimize-to-tray` changes. To stop the chain, cancel the waiting run and disable the workflow.
 
@@ -25,11 +25,11 @@ Keep one commit per feature, tray first, and amend changes into the commit they 
 
 ## Run it from source
 
-Follow upstream's [development guide](https://github.com/x3vyx/t3code/blob/feat/minimize-to-tray/docs/operations/00_development.md) in a checkout of `feat/minimize-to-tray`:
+Follow upstream's [development guide](https://github.com/x3vyx/x3studio/blob/feat/minimize-to-tray/docs/operations/00_development.md) in a checkout of `feat/minimize-to-tray`:
 
 ```sh
-git clone -b feat/minimize-to-tray https://github.com/x3vyx/t3code x3-studio
-cd x3-studio
+git clone -b feat/minimize-to-tray https://github.com/x3vyx/x3studio
+cd x3studio
 vp i
 vp run dev            # in the browser
 vp run dev:desktop    # as an app
@@ -37,7 +37,7 @@ vp run dev:desktop    # as an app
 
 ## When the nightly fails or comes out partial
 
-The usual cause is a cherry-pick conflict because upstream touched a line next to one of the hooks. A run that fails in a later step is a change in upstream's build instead: read the failed step first. A failed run means the tray commit conflicted (`gh run view <id> -R x3vyx/t3code --log-failed`); a "(partial)" release names the commit that was left out. Either way, in a checkout of `feat/minimize-to-tray`:
+The usual cause is a cherry-pick conflict because upstream touched a line next to one of the hooks. A run that fails in a later step is a change in upstream's build instead: read the failed step first. A failed run means the tray commit conflicted (`gh run view <id> -R x3vyx/x3studio --log-failed`); a "(partial)" release names the commit that was left out. Either way, in a checkout of `feat/minimize-to-tray`:
 
 ```sh
 git fetch upstream --tags
@@ -45,7 +45,7 @@ git rebase upstream/main            # resolve keeping upstream's side plus the f
 pnpm install                        # upstream's lockfile moves; stale node_modules fails typecheck
 vp run check:changed
 git push --force-with-lease=feat/minimize-to-tray:<old-sha> origin feat/minimize-to-tray
-gh workflow run "Fork nightly" -R x3vyx/t3code --ref fork-automation
+gh workflow run "Fork nightly" -R x3vyx/x3studio --ref fork-automation
 ```
 
 The workflow skips a nightly tag that already has a release here. To build it again with changed fork commits, run with `-f force=true`, which gives the release the next build number. To try a build without publishing, add `-f publish=false`.

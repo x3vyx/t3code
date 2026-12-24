@@ -6,7 +6,7 @@
 
 **Make games, videos, music and art with coding agents, and always know what you have.**
 
-[Download for Windows](https://github.com/x3vyx/t3code/releases) &nbsp;·&nbsp; [Guide](https://github.com/x3vyx/t3code/blob/feat/minimize-to-tray/docs/user/game-studio.md) &nbsp;·&nbsp; [Share an idea](https://github.com/x3vyx/t3code/discussions) &nbsp;·&nbsp; [Report a problem](https://github.com/x3vyx/t3code/issues)
+[Download for Windows](https://github.com/x3vyx/x3studio/releases) &nbsp;·&nbsp; [Guide](https://github.com/x3vyx/x3studio/blob/feat/minimize-to-tray/docs/user/game-studio.md) &nbsp;·&nbsp; [Share an idea](https://github.com/x3vyx/x3studio/discussions) &nbsp;·&nbsp; [Report a problem](https://github.com/x3vyx/x3studio/issues)
 
 </div>
 
@@ -59,7 +59,7 @@ Ask for a game, and the agent makes the game. Meanwhile the app works out everyt
 
 ## Get it
 
-1. Take the `.exe` from the [newest release](https://github.com/x3vyx/t3code/releases). It is for Windows 10 and 11, 64-bit.
+1. Take the `.exe` from the [newest release](https://github.com/x3vyx/x3studio/releases). It is for Windows 10 and 11, 64-bit.
 2. The installer is not signed, so Windows may warn you. Choose **More info**, then **Run anyway**.
 3. Open it, choose your agent and a folder, and ask for something.
 
@@ -69,10 +69,10 @@ It updates itself, and a new version follows every nightly of T3 Code. There is 
 
 X3 Studio is new, and it is for people who make things. What is still in your way?
 
-- **Ideas**, and tools or models more people should know: [Discussions](https://github.com/x3vyx/t3code/discussions).
-- **Something broke**: [Issues](https://github.com/x3vyx/t3code/issues). A picture helps.
-- **Code**: branch off [`feat/minimize-to-tray`](https://github.com/x3vyx/t3code/tree/feat/minimize-to-tray) and open a pull request against it. [How it is built](BUILDING.md) says how that branch works.
+- **Ideas**, and tools or models more people should know: [Discussions](https://github.com/x3vyx/x3studio/discussions).
+- **Something broke**: [Issues](https://github.com/x3vyx/x3studio/issues). A picture helps.
+- **Code**: branch off [`feat/minimize-to-tray`](https://github.com/x3vyx/x3studio/tree/feat/minimize-to-tray) and open a pull request against it. [How it is built](BUILDING.md) says how that branch works.
 
 ## License
 
-[MIT](https://github.com/x3vyx/t3code/blob/feat/minimize-to-tray/LICENSE), like the code it is based on. The chats, the agents and everything around them come from T3 Code and the people who make it.
+[MIT](https://github.com/x3vyx/x3studio/blob/feat/minimize-to-tray/LICENSE), like the code it is based on. The chats, the agents and everything around them come from T3 Code and the people who make it.
