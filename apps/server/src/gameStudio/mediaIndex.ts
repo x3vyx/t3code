@@ -38,6 +38,8 @@ interface Folder {
   readonly hidden: boolean;
   readonly items: ReadonlyArray<MediaItem>;
   readonly children: ReadonlyArray<string>;
+  /** When a name in it last came or went, which a file that is written again does not move. */
+  readonly namesMs: number;
 }
 
 /** A folder as it is kept between two runs, without what its path already says. */
@@ -228,6 +230,8 @@ interface Listing {
 
 interface MediaReadResult {
   readonly changed: boolean;
+  /** How many names it went through, which is what a read costs on an idle computer. */
+  readonly names: number;
   /** Folders with files still being written, to read once more in a moment. */
   readonly unsettled: ReadonlySet<string>;
 }
@@ -294,6 +298,7 @@ export class MediaIndex {
         hidden: hidden === 1,
         items,
         children: children.get(directory) ?? [],
+        namesMs: 0,
       });
     }
   }
@@ -327,9 +332,35 @@ export class MediaIndex {
     const targets: Array<{ path: string; hidden: boolean }> = [];
     for (const directory of new Set(directories)) {
       const known = this.#folders.get(directory);
-      if (known) targets.push({ path: directory, hidden: known.hidden });
+      // The project itself may come back after it was gone.
+      if (!known && directory !== "") continue;
+      targets.push({ path: directory, hidden: known?.hidden ?? false });
     }
     return this.#readTree(targets, signal, () => {}, options.settled);
+  }
+
+  /** Every folder of a branch: one at the top of the workspace, or only the workspace itself. */
+  branch(top: string): ReadonlyArray<string> {
+    if (top === "") return [""];
+    const paths = this.#folders.has(top) ? [top] : [];
+    for (const path of paths) paths.push(...this.foldersIn(path));
+    return paths;
+  }
+
+  /** The folders of a branch where a name came or went, for a fraction of what reading it costs. */
+  async moved(top: string, signal: AbortSignal): Promise<ReadonlyArray<string>> {
+    const moved: string[] = [];
+    await forEachAtOnce(this.branch(top), FOLDERS_AT_ONCE, async (path) => {
+      if (signal.aborted) return;
+      const namesMs = await this.#namesMs(path);
+      if (namesMs !== this.#folders.get(path)?.namesMs) moved.push(path);
+    });
+    return moved;
+  }
+
+  async #namesMs(directory: string) {
+    const info = await NodeFSP.stat(NodePath.join(this.#root, directory)).catch(() => null);
+    return info?.mtimeMs ?? 0;
   }
 
   async #readTree(
@@ -340,17 +371,25 @@ export class MediaIndex {
   ): Promise<MediaReadResult> {
     const unsettled = new Set<string>();
     let changed = false;
+    let names = 0;
     // One level at a time: a deep build cache then uses up the limit after everything above it.
     let level = [...start];
     while (level.length > 0 && !signal.aborted) {
       const next: Array<{ path: string; hidden: boolean }> = [];
       await forEachAtOnce(level, FOLDERS_AT_ONCE, async (folder) => {
         if (signal.aborted) return;
-        if (this.#folders.size >= MAX_FOLDERS || this.#files >= MAX_FILES) {
+        const isFull = this.#folders.size >= MAX_FOLDERS || this.#files >= MAX_FILES;
+        if (isFull && !this.#folders.has(folder.path)) {
           this.incomplete = true;
           return;
         }
         const read = await this.#readFolder(folder.path, folder.hidden, settled);
+        names += read?.names ?? 0;
+        // Another read may have found meanwhile that the folder it is in is gone.
+        const isListed =
+          folder.path === "" ||
+          this.#folders.get(parentOf(folder.path))?.children.includes(folder.path);
+        if (!isListed) return;
         const known = this.#folders.get(folder.path);
         if (!read) {
           if (known) this.#drop(folder.path);
@@ -366,6 +405,7 @@ export class MediaIndex {
           hidden: folder.hidden,
           items: read.items,
           children: [...children],
+          namesMs: read.namesMs,
         });
         if (gone.length > 0 || !sameItems(known?.items, read.items)) {
           changed = true;
@@ -376,7 +416,7 @@ export class MediaIndex {
       });
       level = next;
     }
-    return { changed, unsettled };
+    return { changed, names, unsettled };
   }
 
   #drop(path: string) {
@@ -390,6 +430,8 @@ export class MediaIndex {
 
   async #readFolder(directory: string, hidden: boolean, settled: boolean) {
     const absolute = NodePath.join(this.#root, directory);
+    // Asked first, so a name that comes during the read still shows as a move afterwards.
+    const namesMs = await this.#namesMs(directory);
     const entries = await NodeFSP.readdir(absolute, { withFileTypes: true }).catch(() => null);
     if (!entries) return null;
     const startsHidden = hiddenByDefault(entries.map((entry) => entry.name));
@@ -463,7 +505,7 @@ export class MediaIndex {
     await forEachAtOnce(singles, STATS_AT_ONCE, (name) => add(name));
     await forEachAtOnce(sequences, STATS_AT_ONCE, (frames) => add(frames[0]!, frames));
     items.sort((a, b) => a.name.localeCompare(b.name));
-    return { items, children, unsettled };
+    return { items, children, unsettled, namesMs, names: entries.length };
   }
 
   #isHidden(path: string, folder: Folder, config: GameAssetConfig) {

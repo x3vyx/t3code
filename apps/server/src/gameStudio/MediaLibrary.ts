@@ -15,6 +15,7 @@ import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
@@ -36,7 +37,22 @@ import { REVIEWS_FILE, reviseReview, studioReviews } from "./studioReviews.ts";
 const CONFIG_FILE = ".t3/game-studio.json";
 /** Node watches one folder at a time on Linux; past this many, the tree is read again instead. */
 const MAX_LINUX_WATCHES = 5_000;
-const RESCAN_EVERY = "30 seconds";
+const LOOK_AFTER_WATCHES_EVERY = "30 seconds";
+/** A branch rests this many times what reading it took, so a project of any size costs a tenth. */
+const REST_FACTOR = 10;
+const FULL_REST_FACTOR = 20;
+/** On a busy computer even a small read takes long, which is no reason to rest after it. */
+const MAX_REST_PER_NAME_MS = 2;
+/** A branch nobody wrote to for this long is worth reading in full, and one that never rests too. */
+const QUIET_FOR = "15 seconds";
+const MAX_WAITS_FOR_QUIET = 20;
+/** More folders than this at the top of a project are looked at now and then instead. */
+const MAX_BRANCH_WATCHES = 200;
+/**
+ * Node looks up the whole path of every change, so a watch costs half a core while a build is
+ * copied, and loses most names even so. That branch goes unwatched this long, and is checked.
+ */
+const UNWATCHED_FOR = "1500 millis";
 const MAX_FACTS = 50_000;
 /** A project with fewer files and folders opens at once anyway. */
 const MIN_REMEMBERED = 800;
@@ -50,6 +66,22 @@ interface LibraryState {
   readonly revision: number;
   readonly scanning: boolean;
   readonly config: GameAssetConfig;
+}
+
+/**
+ * A folder at the top of the project with all that is in it, or the files beside those. Each is
+ * read at its own pace, so a picture in one does not wait for the builds someone copies in another.
+ */
+interface Branch {
+  readonly dirty: Set<string>;
+  /** Its folders may have changed in ways no watch gave a name to. */
+  isShuffled: boolean;
+  isReading: boolean;
+  /** A file may have been written again in a folder that shows no sign of it. */
+  isDoubted: boolean;
+  isReadInFull: boolean;
+  /** Moves with each change that had a name. */
+  changes: number;
 }
 
 export interface OpenLibrary {
@@ -122,11 +154,17 @@ const make = Effect.gen(function* () {
     const scanned = yield* Deferred.make<void>();
     const started = yield* Deferred.make<void>();
     if (lastTime) yield* Deferred.succeed(started, undefined);
-    const wake = yield* Queue.sliding<void>(1);
-    const dirty = new Set<string>();
-    let everything = false;
-    let settingsChanged = false;
-    let watching = false;
+    const scope = yield* Effect.scope;
+    const settingsChanges = yield* Queue.sliding<void>(1);
+    const branches = new Map<string, Branch>();
+    const fullReads = yield* Semaphore.make(1);
+    const branchesToRead = yield* Queue.unbounded<string>();
+    /** By branch, or under null the one for the whole project. */
+    const watchers = new Map<string | null, NodeFS.FSWatcher>();
+    const unwatched = new Set<string>();
+    const branchesToWatch = yield* Queue.unbounded<string>();
+    let isWatchedByBranch = false;
+    let isCalm = true;
 
     const bump = SubscriptionRef.update(state, (current) => ({
       ...current,
@@ -135,23 +173,59 @@ const make = Effect.gen(function* () {
     const read = <A>(run: (signal: AbortSignal) => Promise<A>) =>
       Effect.tryPromise({ try: run, catch: (cause) => studioFailure("readLibrary", cause) });
 
-    const onChange = (event: string, name: string | null) => {
-      if (name === null) {
-        everything = true;
-      } else {
-        const path = name.replaceAll("\\", "/");
-        if (path === CONFIG_FILE || path === REVIEWS_FILE) {
-          settingsChanged = true;
-        } else if (path.split("/").some(isUnreadFolder)) {
-          return;
-        } else if (event === "change" && !mediaTypeOf(path)) {
-          // A folder reports a change when something in it does, which has its own event.
-          return;
-        } else {
-          dirty.add(index.nearestFolder(parentOf(path)));
-        }
+    const branchOf = (folder: string) => {
+      const top = folder.split("/", 1)[0]!;
+      let branch = branches.get(top);
+      if (!branch) {
+        branch = {
+          dirty: new Set(),
+          isShuffled: false,
+          isReading: false,
+          isDoubted: false,
+          isReadInFull: false,
+          changes: 0,
+        };
+        branches.set(top, branch);
       }
-      Queue.offerUnsafe(wake, undefined);
+      if (!branch.isReading) {
+        branch.isReading = true;
+        Queue.offerUnsafe(branchesToRead, top);
+      }
+      return branch;
+    };
+
+    /** Much that changes at once has no names. */
+    const loseNames = (top: string) => {
+      const branch = branchOf(top);
+      branch.isShuffled = true;
+      branch.isDoubted = true;
+    };
+    const everyBranch = () => ["", ...index.foldersIn("")];
+
+    const stopWatching = (what: string | null) => {
+      watchers.get(what)?.close();
+      watchers.delete(what);
+    };
+
+    const onChange = (event: string, name: string) => {
+      const path = name.replaceAll("\\", "/");
+      if (path === CONFIG_FILE || path === REVIEWS_FILE) {
+        Queue.offerUnsafe(settingsChanges, undefined);
+      } else if (path.split("/").some(isUnreadFolder)) {
+        return;
+      } else if (event === "change" && !mediaTypeOf(path)) {
+        // A folder reports a change when something in it does, which has its own event.
+        return;
+      } else {
+        const folder = index.nearestFolder(parentOf(path));
+        const branch = branchOf(folder);
+        branch.dirty.add(folder);
+        branch.changes++;
+        if (event !== "rename" || !index.hasFolder(path)) return;
+        // Another folder may have taken its place, of which its own watch says nothing.
+        branchOf(path).isShuffled = true;
+        stopWatching(path);
+      }
     };
 
     let rememberedRevision: number | undefined;
@@ -167,67 +241,180 @@ const make = Effect.gen(function* () {
     // Until everything was read once, half of it would be missing.
     yield* Effect.addFinalizer(() => (rememberedRevision === undefined ? Effect.void : remember));
 
-    const watch = Effect.acquireRelease(
+    const watch = (what: string | null) => {
+      try {
+        const folder = NodePath.join(root, what ?? "");
+        const watcher = NodeFS.watch(folder, { recursive: what !== "" }, (event, name) => {
+          if (name === null) onLostNames(what);
+          else if (NodePath.isAbsolute(name)) onGone(what);
+          else onChange(event, what ? `${what}/${name}` : name);
+        });
+        watcher.on("error", () => stopWatching(what));
+        watchers.set(what, watcher);
+      } catch {
+        // It is looked after with the others.
+      }
+    };
+
+    /** One busy branch makes a watch lose names from all it covers, so each gets its own then. */
+    const watchBranches = () => {
+      for (const top of everyBranch()) {
+        if (watchers.has(top) || unwatched.has(top)) continue;
+        if (watchers.size < MAX_BRANCH_WATCHES) watch(top);
+        loseNames(top);
+      }
+    };
+
+    const onLostNames = (what: string | null) => {
+      isCalm = false;
+      stopWatching(what);
+      if (what === null) {
+        isWatchedByBranch = true;
+        watchBranches();
+      } else {
+        unwatched.add(what);
+        loseNames(what);
+        Queue.offerUnsafe(branchesToWatch, what);
+      }
+    };
+    /** Windows would say so without end. */
+    const onGone = (what: string | null) => {
+      stopWatching(what);
+      loseNames("");
+    };
+    yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
-        try {
-          const watcher = NodeFS.watch(root, { recursive: true }, onChange);
-          watcher.on("error", () => {
-            watching = false;
-          });
-          watching = true;
-          return watcher;
-        } catch {
-          return undefined;
-        }
+        for (const what of watchers.keys()) stopWatching(what);
       }),
-      (watcher) => Effect.sync(() => watcher?.close()),
     );
 
-    const reloadSettings = Effect.gen(function* () {
+    const reloadSettings = Effect.fnUntraced(function* (hasChanged: boolean) {
       const config = yield* readConfig(root);
-      yield* SubscriptionRef.update(state, (current) => ({
-        ...current,
-        config,
-        revision: current.revision + 1,
-      }));
       // A file someone is still editing by hand keeps the last reviews that could be read.
       const next = yield* stored.read(root).pipe(Effect.option);
-      if (next._tag === "Some") yield* SubscriptionRef.set(reviews, next.value);
+      const isNewConfig = !Equal.equals((yield* SubscriptionRef.get(state)).config, config);
+      const isNewReviews =
+        next._tag === "Some" && !Equal.equals(yield* SubscriptionRef.get(reviews), next.value);
+      if (hasChanged || isNewConfig || isNewReviews) {
+        yield* SubscriptionRef.update(state, (current) => ({
+          ...current,
+          config,
+          revision: current.revision + 1,
+        }));
+      }
+      if (next._tag === "Some" && (hasChanged || isNewReviews)) {
+        yield* SubscriptionRef.set(reviews, next.value);
+      }
+    });
+
+    /** Rests after a read. Branches with something to read share the time there is. */
+    const rest = (elapsed: Duration.Duration, names: number, factor: number) => {
+      const reading = [...branches.values()].filter(({ isReading }) => isReading).length;
+      const fair = Duration.toMillis(elapsed) * factor * Math.max(1, reading);
+      const longest = names * MAX_REST_PER_NAME_MS;
+      return Effect.sleep(Duration.millis(Math.max(400, Math.min(fair, longest))));
+    };
+
+    const readAgainSoon = (folders: ReadonlySet<string>) =>
+      folders.size === 0
+        ? Effect.void
+        : Effect.sync(() => {
+            for (const folder of folders) branchOf(folder).dirty.add(folder);
+          }).pipe(Effect.delay("1 second"), Effect.forkIn(scope));
+
+    const onlyWarn = Effect.catch((error: GameStudioError) =>
+      Effect.logWarning("Could not read a media folder.", { error }),
+    );
+
+    /** Finds the files that were written again in place, which only a look at each one shows. */
+    const readInFull = Effect.fnUntraced(function* (top: string, branch: Branch) {
+      while (branch.isDoubted) {
+        for (let waits = 0, seen = -1; seen !== branch.changes; waits++) {
+          if (waits === MAX_WAITS_FOR_QUIET) break;
+          seen = branch.changes;
+          yield* Effect.sleep(QUIET_FOR);
+        }
+        branch.isDoubted = false;
+        const [elapsed, result] = yield* read((signal) =>
+          index.refresh(index.branch(top), signal),
+        ).pipe(Effect.timed, fullReads.withPermits(1));
+        if (result.changed) yield* bump;
+        yield* readAgainSoon(result.unsettled);
+        yield* rest(elapsed, result.names, FULL_REST_FACTOR);
+      }
+    });
+
+    const readBranch = Effect.fnUntraced(function* (top: string, branch: Branch) {
+      while (branch.isShuffled || branch.dirty.size > 0) {
+        // Let a burst of writes finish, so a folder of frames is read once.
+        yield* Effect.sleep("350 millis");
+        const { isShuffled } = branch;
+        const folders = [...branch.dirty];
+        branch.dirty.clear();
+        branch.isShuffled = false;
+        const lookedAt = isShuffled ? index.branch(top).length : 0;
+        const [elapsed, result] = yield* read(async (signal) => {
+          const moved = isShuffled ? await index.moved(top, signal) : [];
+          return index.refresh([...folders, ...moved], signal);
+        }).pipe(Effect.timed);
+        if (result.changed) yield* bump;
+        if (top === "" && isWatchedByBranch) watchBranches();
+        yield* readAgainSoon(result.unsettled);
+        if (branch.isDoubted && !branch.isReadInFull) {
+          branch.isReadInFull = true;
+          yield* readInFull(top, branch).pipe(
+            onlyWarn,
+            Effect.ensuring(Effect.sync(() => (branch.isReadInFull = false))),
+            Effect.forkIn(scope),
+          );
+        }
+        yield* rest(elapsed, lookedAt + result.names, REST_FACTOR);
+      }
     });
 
     const readChanges = Effect.gen(function* () {
-      yield* Queue.take(wake);
-      // Let a burst of writes finish, so a folder of frames is read once.
-      yield* Effect.sleep("350 millis");
-      if (settingsChanged) {
-        settingsChanged = false;
-        yield* reloadSettings;
-      }
-      if (!everything && dirty.size === 0) return;
-      const folders = [...dirty];
-      const full = everything;
-      dirty.clear();
-      everything = false;
-      const [elapsed, result] = yield* read((signal) =>
-        full ? index.rescan(signal) : index.refresh(folders, signal),
-      ).pipe(Effect.timed);
-      if (full || result.changed) yield* bump;
-      if (result.unsettled.size > 0) {
-        yield* Effect.sync(() => {
-          for (const folder of result.unsettled) dirty.add(folder);
-          Queue.offerUnsafe(wake, undefined);
-        }).pipe(Effect.delay("1 second"), Effect.forkScoped);
-      }
-      // A folder someone keeps writing to is read again at a pace its size allows.
-      const pause = Math.min(15_000, Math.max(400, Duration.toMillis(elapsed) * 4));
-      yield* Effect.sleep(Duration.millis(pause));
+      const top = yield* Queue.take(branchesToRead);
+      const branch = branches.get(top)!;
+      yield* readBranch(top, branch).pipe(
+        onlyWarn,
+        Effect.andThen(
+          Effect.sync(() => {
+            branch.isReading = false;
+            // A change may have come between the last look and now.
+            if (branch.isShuffled || branch.dirty.size > 0) branchOf(top);
+          }),
+        ),
+        Effect.forkIn(scope),
+      );
     });
 
-    const rescanUnwatched = Effect.sync(() => {
-      if (watching) return;
-      everything = true;
-      Queue.offerUnsafe(wake, undefined);
-    }).pipe(Effect.delay(RESCAN_EVERY), Effect.forever);
+    const watchAgain = Effect.gen(function* () {
+      const top = yield* Queue.take(branchesToWatch);
+      yield* Effect.sync(() => {
+        unwatched.delete(top);
+        if (isWatchedByBranch) watchBranches();
+      }).pipe(Effect.delay(UNWATCHED_FOR), Effect.forkIn(scope));
+    });
+
+    const canWatch = () => platform !== "linux" || index.folderCount <= MAX_LINUX_WATCHES;
+
+    const lookAfterWatches = Effect.gen(function* () {
+      yield* Effect.sleep(LOOK_AFTER_WATCHES_EVERY);
+      if (isWatchedByBranch) {
+        // The settings are in none of the branches.
+        yield* reloadSettings(false);
+        if (isCalm) {
+          isWatchedByBranch = false;
+          watch(null);
+          for (const what of watchers.keys()) if (what !== null) stopWatching(what);
+          for (const top of everyBranch()) branchOf(top).isShuffled = true;
+        } else watchBranches();
+        isCalm = true;
+      } else if (watchers.size === 0) {
+        if (canWatch()) watch(null);
+        for (const top of everyBranch()) loseNames(top);
+      }
+    });
 
     /** The first folders are worth showing while a large project is still being read. */
     const tellProgress = Effect.gen(function* () {
@@ -239,7 +426,7 @@ const make = Effect.gen(function* () {
     });
 
     yield* Effect.gen(function* () {
-      if (platform !== "linux") yield* watch;
+      if (platform !== "linux") watch(null);
       const firstRead = lastTime
         ? read((signal) => index.rescan(signal))
         : Effect.raceFirst(
@@ -251,8 +438,7 @@ const make = Effect.gen(function* () {
         () => firstRead,
         () => Effect.sync(() => disk.end()),
       );
-      for (const folder of scan.unsettled) dirty.add(folder);
-      if (dirty.size > 0) Queue.offerUnsafe(wake, undefined);
+      yield* readAgainSoon(scan.unsettled);
       yield* SubscriptionRef.update(state, (current) => ({
         ...current,
         revision: current.revision + 1,
@@ -260,16 +446,20 @@ const make = Effect.gen(function* () {
       }));
       yield* Deferred.succeed(scanned, undefined);
       yield* remember;
-      if (platform === "linux" && index.folderCount <= MAX_LINUX_WATCHES) {
-        yield* watch;
+      if (platform === "linux" && canWatch()) {
+        watch(null);
         // Whatever changed while the first read ran had no watch on it yet.
-        onChange("rename", null);
+        for (const top of everyBranch()) loseNames(top);
       }
-      yield* rescanUnwatched.pipe(Effect.forkScoped);
-      return yield* readChanges.pipe(
-        Effect.catch((error) => Effect.logWarning("Could not read a media folder.", { error })),
+      yield* lookAfterWatches.pipe(Effect.forever, Effect.forkScoped);
+      yield* watchAgain.pipe(Effect.forever, Effect.forkScoped);
+      yield* Queue.take(settingsChanges).pipe(
+        Effect.andThen(Effect.sleep("350 millis")),
+        Effect.andThen(reloadSettings(true)),
         Effect.forever,
+        Effect.forkScoped,
       );
+      return yield* Effect.forever(readChanges);
     }).pipe(
       Effect.catch((error) => Effect.logWarning("Could not read the media library.", { error })),
       Effect.ensuring(Deferred.succeed(scanned, undefined)),

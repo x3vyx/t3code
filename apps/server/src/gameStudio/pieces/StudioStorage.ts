@@ -83,7 +83,6 @@ const make = Effect.gen(function* () {
       for (const record of records) if (record.deleting) yield* deleteForGood(root, record.id);
       return {
         root,
-        library: yield* libraries.open(root),
         measured: yield* SubscriptionRef.make<Measured>({
           sizes: new FolderSizes(root, [SET_ASIDE]),
           measuring: false,
@@ -99,7 +98,9 @@ const make = Effect.gen(function* () {
   });
   type Project = Effect.Success<ReturnType<typeof open>>;
   const open = Effect.fn("StudioStorage.open")(function* (cwd: string) {
-    return yield* RcMap.get(projects, yield* paths.root(cwd));
+    const root = yield* paths.root(cwd);
+    // The sizes outlive a visit. The library does not, as it goes on reading while it is open.
+    return { ...(yield* RcMap.get(projects, root)), library: yield* libraries.open(root) };
   });
 
   /** Goes on when the user leaves, since a hundred thousand files take a minute. */
@@ -123,7 +124,6 @@ const make = Effect.gen(function* () {
       );
     }).pipe(
       Effect.scoped,
-      Effect.catch((error) => Effect.logWarning("Could not open a project.", { error })),
       Effect.ensuring(Effect.sync(() => deleting.delete(key))),
       Effect.forkIn(serviceScope),
     );
@@ -265,6 +265,8 @@ const make = Effect.gen(function* () {
     drafts: ReadonlyArray<DraftPlace>,
   ) {
     const { library, records, root } = project;
+    // Until then, a folder of drafts looks like any other.
+    yield* library.known;
     const { roles } = yield* projectFolders(library);
     const places = yield* Effect.forEach(drafts, ({ path: written, loose }) =>
       Effect.map(
