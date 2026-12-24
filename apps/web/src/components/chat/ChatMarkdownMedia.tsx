@@ -38,6 +38,7 @@ import { readProject, readThreadShell } from "../../state/entities";
 import { cancelDetachedImage } from "../media/cancelDetachedImage";
 import { MediaActions, type MediaActionSource } from "../media/MediaActions";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
+import { openMediaInStudio } from "../studio/openInStudio";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { markdownImageGallery, markdownImageItems } from "./markdownImageGallery";
 
@@ -476,6 +477,8 @@ export function assetMediaActionsSource(input: {
       ? {
           onOpenFile: () => {
             const target = { environmentId, threadId: resource.threadId };
+            const file = resolvePanelFilePath(target, relativePath, input.workspaceRoot);
+            if (openMediaInStudio(target, file)) return;
             useRightPanelStore
               .getState()
               .openFile(

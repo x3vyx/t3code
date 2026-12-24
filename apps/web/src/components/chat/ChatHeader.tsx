@@ -52,6 +52,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
+import { StudioQuickActions } from "../studio/StudioQuickActions";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 interface ChatHeaderProps {
@@ -315,6 +316,7 @@ export const ChatHeader = memo(function ChatHeader({
         value={activeProjectName ?? ""}
         showTitle={false}
         variant="cap-aligned"
+        className="@max-[16rem]/breadcrumb:hidden"
       />
     </>
   ) : null;
@@ -329,11 +331,11 @@ export const ChatHeader = memo(function ChatHeader({
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="flex-1 overflow-clip [overflow-clip-margin:2px]"
+        className="@container/breadcrumb flex-1 overflow-clip [overflow-clip-margin:2px]"
       >
         {activeProject ? (
           <>
-            <WorkspaceBreadcrumbItem className="shrink">
+            <WorkspaceBreadcrumbItem className="max-w-1/2 shrink">
               {onNewThreadInProject === undefined ? (
                 <SharedTooltipTrigger
                   render={
@@ -487,6 +489,7 @@ export const ChatHeader = memo(function ChatHeader({
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
+      {activeProject ? <StudioQuickActions threadRef={activeThreadRef} /> : null}
     </div>
   );
 });

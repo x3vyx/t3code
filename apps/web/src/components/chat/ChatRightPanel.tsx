@@ -4,6 +4,7 @@ import { usePreviewPanelInlineSize } from "../../hooks/usePreviewPanelInlineSize
 import { useThreadPreviewState } from "../../previewStateStore";
 import { RightPanelSheet } from "../RightPanelSheet";
 import { RightPanelTabs, type RightPanelTabsProps } from "../RightPanelTabs";
+import { STUDIO_SURFACES } from "../studio/studioSurfaces";
 
 type ChatRightPanelProps = Omit<
   RightPanelTabsProps,
@@ -24,6 +25,9 @@ type ChatRightPanelProps = Omit<
   readonly onCloseSheet: () => void;
 };
 
+/** Pictures and videos need room, and are looked at in many threads, so one width serves them all. */
+const STUDIO_SIZE = { widthStorageKey: "t3code:studio-panel-width", defaultShare: 0.9 };
+
 /**
  * The right panel, inline beside the chat column or as a sheet on narrow
  * layouts. Resize drag width and browser preview session state live here rather
@@ -41,9 +45,15 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
     layoutControls,
     ...tabs
   } = props;
+  const activeKind = tabs.surfaces.find(({ id }) => id === tabs.activeSurfaceId)?.kind;
+  // A game's page opens in a browser tab, and needs as much room as the tab it was started from.
+  const showsStudio =
+    activeKind === "preview"
+      ? tabs.surfaces.some(({ kind }) => kind in STUDIO_SURFACES)
+      : activeKind !== undefined && activeKind in STUDIO_SURFACES;
   const inlineSize = usePreviewPanelInlineSize({
     container: workspaceLayoutElement,
-    widthStorageKey,
+    ...(showsStudio ? STUDIO_SIZE : { widthStorageKey }),
   });
   const previewState = useThreadPreviewState(threadRef);
   const resolvePreviewRuntimeTabId = (tabId: string) =>

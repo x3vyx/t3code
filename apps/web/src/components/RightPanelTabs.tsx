@@ -128,6 +128,12 @@ import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
 import { textDirection } from "~/textDirection";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import {
+  STUDIO_SURFACES,
+  studioSurfaceActions,
+  StudioSurfaceIcon,
+  type StudioSurfaceKind,
+} from "./studio/studioSurfaces";
 
 export interface RightPanelTabsHandle {
   closeSelectedTabs: () => boolean;
@@ -176,6 +182,7 @@ export interface RightPanelTabsProps {
   onAddTerminal: () => void;
   onAddDiff: () => void;
   onAddFiles: () => void;
+  onOpenStudio?: ((kind: StudioSurfaceKind) => void) | undefined;
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
@@ -262,6 +269,7 @@ type TabContextMenuAction =
   | "toggle-mute"
   | "close"
   | "close-selected"
+  | "close-file-tabs"
   | "close-others"
   | "close-to-right"
   | "close-all";
@@ -371,6 +379,7 @@ function RightPanelEmptyState(props: {
   onAddTerminal: () => void;
   onAddDiff: () => void;
   onAddFiles: () => void;
+  onOpenStudio?: ((kind: StudioSurfaceKind) => void) | undefined;
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
@@ -418,6 +427,7 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.files),
       onClick: props.onAddFiles,
     },
+    ...studioSurfaceActions(props.onOpenStudio),
     {
       label: msg("Diff"),
       icon: FileDiff,
@@ -665,6 +675,10 @@ function surfaceTitle(
       return resolve(msg("Diff"));
     case "files":
       return resolve(msg("Files"));
+    case "assets":
+    case "canvas":
+    case "game-server":
+      return resolve(STUDIO_SURFACES[surface.kind].label);
     case "file":
       return surface.relativePath.slice(
         Math.max(surface.relativePath.lastIndexOf("/"), surface.relativePath.lastIndexOf("\\")) + 1,
@@ -761,6 +775,10 @@ function SurfaceIcon({
       return <FileDiff className="size-3 shrink-0" />;
     case "files":
       return <Files className="size-3 shrink-0" />;
+    case "assets":
+    case "canvas":
+    case "game-server":
+      return <StudioSurfaceIcon kind={surface.kind} />;
     case "file":
       return (
         <PierreEntryIcon
@@ -1392,6 +1410,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.files),
       onClick: props.onAddFiles,
     },
+    ...studioSurfaceActions(props.onOpenStudio),
     {
       label: msg("Diff"),
       icon: FileDiff,
@@ -1551,10 +1570,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         ),
       });
     }
+    const closableFileSurfaces = props.surfaces.filter(
+      (entry) =>
+        (entry.kind === "files" || (entry.kind === "file" && entry.attachment === undefined)) &&
+        !props.pendingSurfaceIds.has(entry.id),
+    );
     items.push(
       selectedIds.includes(surface.id)
         ? { id: "close-selected", label: gt`Close selected tabs` }
         : { id: "close", label: gt`Close` },
+      ...(closableFileSurfaces.length > 0
+        ? [{ id: "close-file-tabs" as const, label: gt`Close file tabs` }]
+        : []),
       {
         id: "close-others",
         label: gt`Close others`,
@@ -1614,6 +1641,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         break;
       case "close-selected":
         props.onCloseSelectedSurfaces(selectedSurfaces);
+        break;
+      case "close-file-tabs":
+        props.onCloseSelectedSurfaces(closableFileSurfaces);
         break;
       case "close-others":
         props.onCloseOtherSurfaces(surface);
@@ -1993,6 +2023,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddTerminal={props.onAddTerminal}
             onAddDiff={props.onAddDiff}
             onAddFiles={props.onAddFiles}
+            onOpenStudio={props.onOpenStudio}
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}

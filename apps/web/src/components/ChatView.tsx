@@ -4128,6 +4128,13 @@ export default function ChatView(props: ChatViewProps) {
         onAttachFile: canAttachPreviewFile ? onAttachPreviewFile : undefined,
         onPendingChange: handleFilePendingChangeStable,
       }}
+      onInsertPromptText={(text) => {
+        const current = promptRef.current.trimEnd();
+        const next = current ? `${current}\n\n${text}` : text;
+        promptRef.current = next;
+        setComposerDraftPrompt(composerDraftTarget, next);
+        scheduleComposerFocusStable();
+      }}
     />
   ) : null;
   const panelToggleControlProps = {
@@ -4987,6 +4994,11 @@ export default function ChatView(props: ChatViewProps) {
           onAddTerminal={addTerminalSurfaceStable}
           onAddDiff={addDiffSurfaceStable}
           onAddFiles={addFilesSurfaceStable}
+          onOpenStudio={
+            activeWorkspaceRoot
+              ? (kind) => useRightPanelStore.getState().open(activeThreadRef, kind)
+              : undefined
+          }
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}

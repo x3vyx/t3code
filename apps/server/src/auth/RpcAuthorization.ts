@@ -23,6 +23,7 @@ import {
   clientRpcRequiredScopes,
 } from "@t3tools/contracts/clientRpcPermissions";
 import type { DeviceListInput } from "@t3tools/contracts/device";
+import { GAME_STUDIO_READ_RPC_SCOPES } from "@t3tools/contracts/gameStudioRpc";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2Command,
@@ -262,6 +263,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.subscribePreviewEvents]: AuthOrchestrationReadScope,
   [WS_METHODS.subscribeHtmlPreviewTheme]: AuthOrchestrationReadScope,
   [WS_METHODS.subscribeDiscoveredLocalServers]: AuthOrchestrationReadScope,
+  ...GAME_STUDIO_READ_RPC_SCOPES,
   [WS_METHODS.deviceConfigure]: AuthSettingsWriteScope,
   [WS_METHODS.deviceTestHost]: AuthSettingsWriteScope,
   [WS_METHODS.deviceEasAccount]: AuthSettingsWriteScope,

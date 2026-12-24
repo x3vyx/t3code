@@ -1,0 +1,44 @@
+# Game Studio
+
+See the images, videos, sounds, and 3D models your agents make as soon as they are made, say what to change on the file itself, follow how each version came about, and run your games and pages without leaving the thread.
+
+Open **Assets**, **Games**, or **Canvas** from the buttons at the top of a project thread, or from the command palette. They open wide, and the width you drag them to is kept for every thread.
+
+## Find what was made
+
+**Assets** shows the project folder's media, newest first. The files of the current chat come first, and a media file an agent links in its reply opens here.
+
+- Working folders stay out of the way: dot folders, vendored code, and build output beside a `package.json`. Hide any other folder from its **⋯** menu, and see hidden ones again under **View options**.
+- A numbered run of 12 or more frames appears once, and plays.
+- Aseprite files play as they do in Aseprite, one named animation at a time if you like.
+- Drop files on the panel to add them to the project, up to 24 MiB each.
+
+## Review a file
+
+Open a file, then **Approve** it, mark that it **Needs changes**, or write a note. A note on a video or sound keeps the moment you stopped at, and can point at a spot in the picture.
+
+Your agents can read all of it, so "fix what I marked" is enough of a prompt. To point at one file, use **Send to chat**. Decisions are kept in the project, in `.t3/studio-reviews.json`, and a file that changed after you judged it says so.
+
+- **Versions** are found by name: `Teaser.mp4`, `Teaser_V2.mp4`, and `Teaser_v3.mp4` belong together. **Compare** shows them side by side, or two pictures under a slider, and plays videos in step. You can also select up to four files and compare those.
+- Short text files kept beside a picture or video, such as a caption, appear under it ready to copy.
+
+## Run a game
+
+**Games** finds Godot projects, web pages and builds, dev servers in `package.json`, exported Windows games, and launcher scripts at the top of the project. Pages open in the [built-in browser](./browser.md). Everything else opens in its own window, on the computer that runs the project, so you will not see that window from your phone.
+
+What the game writes appears below it with errors marked. **Send problems to chat** hands them to the agent, which can also run and stop games itself.
+
+For anything it does not find, use **Add a command**. Godot runs from your `PATH`; to use another copy, set the `GODOT` environment variable to its path.
+
+## Follow the work
+
+**Canvas** draws the thread as a map. Each request is a card with what came of it, connected to the version it came from, so you can see how a cover or an edit got where it is and go back to any version of it.
+
+- Select a card to light up the path that led to it, compare it with the version before, or continue from it instead of from the newest one.
+- Add notes, pictures, videos, and sounds beside a request, and connect them. **Send to chat** on a note also mentions the files it is connected to.
+- **Topics** takes you to anything the thread worked on. Files an agent only needed on the way are counted on the card instead of shown.
+- For ideas that belong to no thread, make a board from the menu at the top left. Agents can read boards and add to them.
+
+## Requirements
+
+Install [ffmpeg](https://ffmpeg.org) on the computer that runs the project. Without it, videos and sounds still play, but have no covers or waveforms, and formats a browser cannot draw, such as PSD and TIFF, are not shown.

@@ -1,0 +1,38 @@
+import { GAME_STUDIO_WS_METHODS as M } from "@t3tools/contracts/gameStudioRpc";
+import * as Effect from "effect/Effect";
+
+import * as GameAssetsService from "./GameAssetsService.ts";
+import * as GameCanvasService from "./GameCanvasService.ts";
+import * as GamePlayService from "./GamePlayService.ts";
+import * as GameStoryService from "./GameStoryService.ts";
+
+/** The Studio's part of the WebSocket handlers, kept here so `ws.ts` changes by two lines. */
+export const makeGameStudioRpcHandlers = Effect.gen(function* () {
+  const assets = yield* GameAssetsService.GameAssetsService;
+  const canvas = yield* GameCanvasService.GameCanvasService;
+  const play = yield* GamePlayService.GamePlayService;
+  const story = yield* GameStoryService.GameStoryService;
+  return {
+    [M.gameStudioAssetsList]: assets.list,
+    [M.gameStudioAssetsResolve]: assets.resolve,
+    [M.gameStudioAssetsDetails]: assets.details,
+    [M.gameStudioAssetsSaveConfig]: assets.saveConfig,
+    [M.gameStudioAssetsCropImage]: assets.cropImage,
+    [M.gameStudioAssetsSplitSpritesheet]: assets.splitSpritesheet,
+    [M.gameStudioAssetsWriteAsset]: assets.writeAsset,
+    [M.gameStudioAssetsDeleteAsset]: assets.deleteAsset,
+    [M.gameStudioLibrarySubscribe]: assets.subscribe,
+    [M.gameStudioReviewsUpdate]: assets.updateReview,
+    [M.gameStudioCanvasListBoards]: canvas.listBoards,
+    [M.gameStudioCanvasCreateBoard]: canvas.createBoard,
+    [M.gameStudioCanvasDeleteBoard]: canvas.deleteBoard,
+    [M.gameStudioCanvasApplyOps]: canvas.applyOps,
+    [M.gameStudioCanvasSubscribe]: canvas.subscribe,
+    [M.gameStudioStorySubscribe]: story.subscribe,
+    [M.gameStudioPlayList]: play.list,
+    [M.gameStudioPlayStart]: play.start,
+    [M.gameStudioPlayStop]: play.stop,
+    [M.gameStudioPlaySaveConfig]: play.saveConfig,
+    [M.gameStudioPlaySubscribe]: play.subscribe,
+  };
+});

@@ -148,6 +148,7 @@ import {
   AttachmentDeleteInput,
   AttachmentUploadSigningKeyError,
 } from "./assets.ts";
+import { GAME_STUDIO_RPCS, GAME_STUDIO_WS_METHODS } from "./gameStudioRpc.ts";
 import {
   PersistChatAttachmentsError,
   PersistChatAttachmentsInput,
@@ -636,6 +637,8 @@ export const WS_METHODS = {
   previewReportProfiles: "preview.reportProfiles",
   previewReportStatus: "preview.reportStatus",
   previewStopLocalServer: "preview.stopLocalServer",
+
+  ...GAME_STUDIO_WS_METHODS,
 
   deviceConfigure: "device.configure",
   deviceList: "device.list",
@@ -3050,6 +3053,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeHtmlPreviewThemeRpc,
   WsPreviewStopLocalServerRpc,
   WsSubscribeDiscoveredLocalServersRpc,
+  ...GAME_STUDIO_RPCS,
   WsDeviceConfigureRpc,
   WsDeviceListRpc,
   WsDeviceTestHostRpc,

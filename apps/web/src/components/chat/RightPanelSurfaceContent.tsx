@@ -34,6 +34,7 @@ import { getConfiguredPreviewUrls } from "../preview/previewEmptyStateLogic";
 import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic";
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
+import { StudioSurface } from "../studio/StudioSurface";
 import { isOfficeDocumentSurface, keptDocumentSurfaceIds } from "./rightPanelKeptDocuments.logic";
 import {
   IssueDetailPanel,
@@ -103,6 +104,7 @@ interface RightPanelSurfaceContentProps {
   readonly pullRequest: RightPanelPullRequestProps;
   readonly issuesSupported: boolean;
   readonly files: RightPanelFileProps;
+  readonly onInsertPromptText?: ((text: string) => void) | undefined;
   readonly sideChatParentPanel: SideChatParentPanel;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onOpenInMainView?:
@@ -453,6 +455,22 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
             }}
           />
         </Suspense>
+      );
+    case "assets":
+    case "canvas":
+    case "game-server":
+      return (
+        <StudioSurface
+          kind={surface.kind}
+          environmentId={props.environmentId}
+          cwd={props.files.workspaceRoot}
+          threadRef={threadRef}
+          chat={{
+            onInsertText: props.onInsertPromptText,
+            onAttachFile: props.files.onAttachFile,
+          }}
+          workspaceRevision={props.workspaceMutationId}
+        />
       );
     case "files":
     case "file":

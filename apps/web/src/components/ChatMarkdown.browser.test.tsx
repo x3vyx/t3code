@@ -948,8 +948,11 @@ describe("ChatMarkdown workspace file opens", () => {
         .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
     );
 
-    await vi.waitFor(() => expect(openFile).toHaveBeenCalledTimes(2));
-    expect(openFile.mock.lastCall?.slice(1)).toEqual(["/scratch/side/shot.png"]);
+    // Media opens in Assets instead of the file panel.
+    const { useStudioRequest } = await import("./studio/openInStudio");
+    await vi.waitFor(() =>
+      expect(useStudioRequest.getState().request?.path).toBe("/scratch/side/shot.png"),
+    );
   });
 
   // regression: a reply cites a file its delegate wrote with a leading `./`
