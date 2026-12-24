@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src=".github/images/icon.png" width="88" alt="">
-
-# X3 Studio
+<h1><img src=".github/images/x3-studio.webp" width="640" alt="X3 Studio"></h1>
 
 **Make games, videos, music and art with coding agents, and always know what you have.**
 
