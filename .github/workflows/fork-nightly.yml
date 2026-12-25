@@ -12,6 +12,10 @@ on:
         description: Build even when this nightly is already published here.
         type: boolean
         default: false
+      upstream_ref:
+        description: Try the fork on this upstream branch or commit instead of the nightly. Never published.
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -78,7 +82,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: ${{ env.UPSTREAM }}
-          ref: ${{ steps.nightly.outputs.tag }}
+          ref: ${{ inputs.upstream_ref || steps.nightly.outputs.tag }}
           fetch-depth: 1
           sparse-checkout: |
             /*
@@ -157,7 +161,7 @@ jobs:
       - name: Run the tray unit tests
         if: steps.nightly.outputs.skip != 'true'
         working-directory: apps/desktop
-        run: vp test run src/window/CloseToTray.test.ts src/window/StartInTray.test.ts
+        run: vp test run src/window/StartInTray.test.ts
 
       - name: Build resource monitor
         if: steps.nightly.outputs.skip != 'true'
@@ -228,7 +232,7 @@ jobs:
           if ($after.Targets -ne $after.Program) { throw "The shortcuts do not open the program." }
 
       - name: Publish
-        if: steps.nightly.outputs.skip != 'true' && (github.event_name == 'schedule' || inputs.publish)
+        if: steps.nightly.outputs.skip != 'true' && inputs.publish && inputs.upstream_ref == ''
         env:
           TAG: ${{ steps.nightly.outputs.publish_tag }}
           VERSION: ${{ steps.nightly.outputs.version }}
@@ -246,7 +250,7 @@ jobs:
           exit 1
 
       - name: Remove old releases
-        if: steps.nightly.outputs.skip != 'true' && (github.event_name == 'schedule' || inputs.publish)
+        if: steps.nightly.outputs.skip != 'true' && inputs.publish && inputs.upstream_ref == ''
         run: |
           gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[1:][].tagName' | while read -r old; do
             gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes

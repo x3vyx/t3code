@@ -147,7 +147,7 @@ async function main() {
       await page.screenshot({ path: path.join(shotDir, "tray-setting.png") });
       await toggle.click();
       const file = path.join(t3Home, "userdata/client-settings.json");
-      await until(async () => /"closeToTray"\s*:\s*false/.test(fs.readFileSync(file, "utf8")), 10_000, "setting persisted");
+      await until(async () => /"keepRunningInTray"\s*:\s*false/.test(fs.readFileSync(file, "utf8")), 10_000, "setting persisted");
       check("B2 turning it off persists", true);
       clickX(info.hwnd);
       await until(async () => !isAlive(pid), 30_000, "exit after X with setting off");
@@ -159,7 +159,7 @@ async function main() {
 
   // C: a Windows shutdown must never be blocked by a window hiding itself.
   {
-    fs.writeFileSync(path.join(t3Home, "userdata/client-settings.json"), JSON.stringify({ closeToTray: true }));
+    fs.writeFileSync(path.join(t3Home, "userdata/client-settings.json"), JSON.stringify({ keepRunningInTray: true }));
     const { app, pid, info } = await launch();
     try {
       postMessage(info.hwnd, 0x0016, 1, "2147483648"); // WM_ENDSESSION, ENDSESSION_LOGOFF
