@@ -18,6 +18,7 @@ import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { m, onLocaleChange } from "../i18n/messages.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
+import { hiddenStart, setTrayActive } from "./StartInTray.ts";
 
 export class DesktopTray extends Context.Service<
   DesktopTray,
@@ -44,6 +45,7 @@ export const make = Effect.gen(function* () {
   let tray: Electron.Tray | null = null;
 
   const activate = () => {
+    hiddenStart.cancel();
     void runPromise(
       desktopWindow.activate.pipe(
         Effect.catchCause((cause) => logWarning("failed to focus the desktop window", { cause })),
@@ -78,6 +80,7 @@ export const make = Effect.gen(function* () {
   const destroyTray = Effect.sync(() => {
     const previous = tray;
     tray = null;
+    setTrayActive(false);
     previous?.destroy();
   });
 
@@ -88,6 +91,7 @@ export const make = Effect.gen(function* () {
   );
 
   const applyEnabled = Effect.gen(function* () {
+    if (tray !== null) yield* Ref.set(state.closeToTray, true);
     if (tray !== null || environment.platform === "darwin") return;
     const iconPaths = yield* assets.iconPaths;
     // Tray icons need a real image; a missing or undecodable asset leaves the
@@ -110,6 +114,7 @@ export const make = Effect.gen(function* () {
     tray.setToolTip(environment.displayName);
     applyContextMenu(tray);
     tray.on("click", activate);
+    setTrayActive(true);
     yield* Ref.set(state.closeToTray, true);
   }).pipe(
     Effect.catchCause((cause) =>
@@ -149,7 +154,10 @@ export const make = Effect.gen(function* () {
       Effect.flatMap((stored) =>
         Option.getOrElse(stored, () => DEFAULT_CLIENT_SETTINGS).keepRunningInTray
           ? applyEnabled
-          : Effect.void,
+          : // A sign-in launch needs the icon to open the window, even when closing it quits.
+            hiddenStart.isPending()
+            ? applyEnabled.pipe(Effect.andThen(Ref.set(state.closeToTray, false)))
+            : Effect.void,
       ),
       // Covers the read too, so a toggle made meanwhile is applied after it, not overwritten.
       configureMutex.withPermits(1),
