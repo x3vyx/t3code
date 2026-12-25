@@ -12,7 +12,7 @@ The workflow cherry-picks every commit the branch has ahead of upstream `main`, 
 
 Keep one commit per feature, tray first, and amend changes into the commit they belong to. A commit must build without the ones after it. Keep new code in fork-only files and touch upstream's files with one-line hooks, so upstream's changes rarely conflict.
 
-- **Tray** (commit 1): `CloseToTray.ts`, `DesktopTray.ts`, `CloseToTraySettingsRow.tsx`.
+- **Tray** (commit 1): upstream has its own tray since 2026-12-25, as the Labs setting `keepRunningInTray`. This commit turns it on by default and keeps the switch in Settings → General (`CloseToTraySettingsRow.tsx`).
 - **Bootstrap timeout** (commit 2): `apps/server/src/bootstrap.ts` waits 30 s instead of 1 s for the desktop bootstrap envelope. With 1 s, a slow cold start made the server come up in web mode, and the desktop failed with "Failed to create the local desktop bearer session". If that error shows up, quit from the tray icon and reopen. Reported upstream in [#17367](https://github.com/pingdotgg/t3code/issues/17367#issuecomment-6850165045); drop this commit once upstream ships its own fix.
 - **Start in the tray** (commit 3): "Start with Windows" in Settings → General, off by default. The app registers itself to launch at Windows sign-in with `--start-in-tray`, and that launch stays hidden until the app is opened. `StartInTray.ts`, `StartInTraySettingsRow.tsx`.
 - **Studio** (commit 4): Assets, Games, Canvas, and their agent tools. `apps/server/src/gameStudio/`, `packages/contracts/src/gameStudio.ts`, and the panels in `apps/web/src/components/studio/`.
